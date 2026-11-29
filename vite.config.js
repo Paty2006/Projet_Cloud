@@ -6,7 +6,7 @@ import react from "@vitejs/plugin-react";
 // subpath rather than the domain root. If a custom domain is set up later (CNAME), this must
 // go back to "/".
 export default defineConfig({
-  base: "/outil_marie/",
+  base: "/Projet_Cloud/",
   plugins: [react()],
   build: {
     rollupOptions: {
