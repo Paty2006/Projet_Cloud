@@ -1,0 +1,521 @@
+/* ==========================================================================
+   Responsive layout (phones and narrow windows)
+   Loaded last in style.scss so these overrides win over the desktop rules.
+
+   Breakpoints:
+   - 1024px: tablets / small laptops - tighter paddings.
+   - 900px: the sidebar becomes an off-canvas menu opened from the header's
+     hamburger button (App.tsx keeps the open/closed state).
+   - 640px: phones - stacked layouts, full-screen dialogs, card-style tables.
+
+   Priority for phones is CONSULTATION (dashboard, calendar, activities list,
+   activity details): the manager checks information out of the office.
+   ========================================================================== */
+
+/* Hamburger button: hidden on desktop. */
+.mobile-nav-btn {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  background: var(--bg-main);
+  color: var(--text-primary);
+  cursor: pointer;
+
+  svg {
+    width: 22px;
+    height: 22px;
+    fill: currentColor;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+  }
+}
+
+.top-bar-title-group {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.sidebar-backdrop {
+  display: none;
+}
+
+@media (max-width: 1024px) {
+  .view-container {
+    padding: 20px;
+  }
+
+  .top-bar {
+    padding: 12px 20px;
+  }
+
+  th,
+  td {
+    padding: 12px 14px;
+  }
+}
+
+@media (max-width: 900px) {
+  .mobile-nav-btn {
+    display: inline-flex;
+  }
+
+  /* Off-canvas sidebar */
+  .sidebar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    width: min(280px, 85vw);
+    z-index: 1200;
+    overflow-y: auto;
+    transform: translateX(-100%);
+    transition: transform 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+    box-shadow: none;
+
+    &.is-open {
+      transform: translateX(0);
+      box-shadow: 8px 0 30px rgba(0, 0, 0, 0.35);
+    }
+  }
+
+  .sidebar-backdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 1150;
+    background: rgba(15, 23, 42, 0.5);
+  }
+
+  .nav-item button {
+    min-height: 44px;
+  }
+
+  /* Header: rows wrap instead of overflowing */
+  .top-bar-row {
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .top-bar-actions {
+    flex-wrap: wrap;
+  }
+
+  .top-bar-title {
+    font-size: 1.1rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
+
+@media (max-width: 640px) {
+  body,
+  .app-container {
+    height: 100dvh;
+  }
+
+  .view-container {
+    padding: 12px;
+  }
+
+  .top-bar {
+    padding: 10px 12px;
+    gap: 8px;
+  }
+
+  /* Second header row: period selector on its own line, actions below */
+  .top-bar-row + .top-bar-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .top-bar-row:first-child .top-bar-actions {
+    width: 100%;
+
+    > * {
+      flex: 1 1 auto;
+      min-width: 0;
+    }
+  }
+
+  .btn-label-long {
+    display: none;
+  }
+
+  .btn-compact {
+    min-height: 40px;
+  }
+
+  .period-selector-widget {
+    gap: 8px;
+  }
+
+  .quarter-toggle {
+    min-height: 32px;
+  }
+
+  /* Forms and two-column grids collapse to one column */
+  .form-group-row,
+  .excel-grid-2 {
+    grid-template-columns: 1fr;
+  }
+
+  /* Full-screen drawer and dialogs */
+  .drawer,
+  .drawer.active {
+    width: 100vw;
+    max-width: 100vw;
+    height: 100dvh;
+    max-height: 100dvh;
+    border-radius: 0;
+    top: 0;
+    left: 0;
+    transform: none;
+  }
+
+  .drawer-header,
+  .drawer-footer {
+    padding: 12px 16px;
+    border-radius: 0;
+  }
+
+  .drawer-footer {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .drawer-content {
+    padding: 16px;
+  }
+
+  .modal,
+  .modal.active {
+    width: 100vw !important;
+    max-width: 100vw !important;
+    max-height: 100dvh;
+    height: 100dvh;
+    border-radius: 0;
+    top: 0;
+    left: 0;
+    transform: none;
+  }
+
+  .modal-header,
+  .modal-content,
+  .modal-footer {
+    padding: 12px 16px;
+  }
+
+  .modal-footer {
+    flex-wrap: wrap;
+  }
+
+  /* Dashboard: two compact KPI columns, stacked filters */
+  .stats-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .stat-card {
+    padding: 14px;
+    gap: 4px;
+  }
+
+  .stat-label {
+    font-size: 0.68rem;
+  }
+
+  .stat-value {
+    font-size: 1.3rem;
+  }
+
+  .stat-desc {
+    font-size: 0.72rem;
+  }
+
+  .chart-card {
+    padding: 14px;
+  }
+
+  .chart-title {
+    font-size: 0.95rem;
+  }
+
+  .dashboard-filters {
+    padding: 12px;
+  }
+
+  .dashboard-filter,
+  .dashboard-filter-narrow {
+    flex: 1 1 calc(50% - 12px);
+  }
+
+  .dashboard-filters-reset,
+  .dashboard-export-btn {
+    flex: 1 1 100%;
+  }
+
+  .dashboard-chart-fixed {
+    height: 220px;
+  }
+
+  /* Activities list: each row becomes a card (date, name, rooms, revenue, state).
+     Secondary columns (COBA, bar, hostesses, technical director, references)
+     stay available in the activity's detail view. */
+  .table-card:has(.activity-row) {
+    thead {
+      display: none;
+    }
+
+    table,
+    tbody {
+      display: block;
+    }
+
+    .activity-row {
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      grid-template-areas:
+        "select name revenue"
+        "select dates state"
+        "select rooms state";
+      gap: 2px 10px;
+      padding: 12px;
+      border-bottom: 1px solid var(--border-color);
+
+      td {
+        padding: 0;
+        border: none;
+        font-size: 0.85rem;
+      }
+
+      .col-select {
+        grid-area: select;
+        align-self: center;
+      }
+
+      .col-name {
+        grid-area: name;
+        font-size: 0.95rem;
+      }
+
+      .col-dates {
+        grid-area: dates;
+        color: var(--text-secondary);
+      }
+
+      .col-rooms {
+        grid-area: rooms;
+        color: var(--text-muted);
+      }
+
+      .col-revenue {
+        grid-area: revenue;
+        text-align: right;
+      }
+
+      .col-state {
+        grid-area: state;
+        justify-self: end;
+        align-self: start;
+      }
+
+      .col-coba,
+      .col-bar,
+      .col-hostess,
+      .col-tech,
+      .col-ref {
+        display: none;
+      }
+    }
+  }
+
+  .table-toolbar {
+    padding: 12px;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  /* Calendar: compact month grid (event names shrink to colored bars) */
+  .event-calendar-toolbar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+  }
+
+  .event-calendar-header {
+    justify-content: space-between;
+  }
+
+  .event-calendar-month-label {
+    min-width: 0;
+    font-size: 0.95rem;
+  }
+
+  .calendar-nav-btn,
+  .event-calendar-view-btn {
+    min-height: 40px;
+    min-width: 40px;
+  }
+
+  .event-calendar-view-switch {
+    display: flex;
+
+    .event-calendar-view-btn {
+      flex: 1;
+    }
+  }
+
+  .event-calendar-grid {
+    gap: 2px;
+  }
+
+  .event-calendar-grid-month .event-calendar-cell {
+    min-height: 56px;
+    padding: 2px;
+  }
+
+  .event-calendar-grid-month .event-calendar-event {
+    font-size: 0;
+    min-height: 6px;
+    padding: 0;
+    border-radius: 3px;
+  }
+
+  .event-calendar-more {
+    font-size: 0.6rem;
+  }
+
+  .event-calendar-day-header {
+    font-size: 0.65rem;
+  }
+
+  .event-calendar-quick-add-btn {
+    display: none;
+  }
+
+  .calendar-filter-actions {
+    width: 100%;
+    margin-left: 0;
+    justify-content: flex-end;
+  }
+
+  /* Hover previews make no sense on touch screens */
+  .event-calendar-hover-preview {
+    display: none !important;
+  }
+
+  /* Login card uses the full width on small phones */
+  .auth-card {
+    padding: 24px 18px;
+  }
+}
+
+/* Touch devices: no hover-lift on cards (it sticks after a tap) */
+@media (hover: none) {
+  .stat-card:hover {
+    transform: none;
+    box-shadow: none;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Phones: the whole main column scrolls (header and banners included) instead
+   of keeping them pinned, which left only a thin strip for the content.
+   -------------------------------------------------------------------------- */
+@media (max-width: 640px) {
+  .main-content {
+    overflow-y: auto;
+    overflow-x: hidden;
+  }
+
+  .view-container,
+  .view-container:has(> .table-card) {
+    flex: none;
+    overflow: visible;
+  }
+
+  .table-card:has(.table-responsive),
+  .table-responsive {
+    flex: none;
+    overflow-y: visible;
+  }
+
+  .table-toolbar {
+    position: static;
+  }
+
+  /* Compact header: search + quick access share one row */
+  .top-bar-row:first-child .top-bar-actions {
+    flex-wrap: nowrap;
+  }
+
+  .global-search-container {
+    flex: 1 1 auto !important;
+    min-width: 0;
+  }
+
+  .search-wrapper {
+    width: 100% !important;
+  }
+
+  .active-period-description {
+    display: none;
+  }
+
+  .quarter-toggle {
+    padding: 4px 8px;
+    font-size: 0.7rem;
+  }
+
+  /* Banners: text above a full-width button */
+  .backup-alert-banner {
+    flex-direction: column;
+    align-items: stretch;
+    margin: 10px 12px 0;
+    padding: 10px 12px;
+    font-size: 0.8rem;
+    gap: 8px;
+
+    button {
+      width: 100%;
+    }
+  }
+
+  /* Activities toolbar: filters wrap under the search field */
+  .filter-actions {
+    flex-wrap: wrap;
+    width: 100%;
+    gap: 8px;
+  }
+
+  .bulk-actions-content,
+  .bulk-actions-buttons {
+    flex-wrap: wrap;
+  }
+}
+
+@media (max-width: 640px) {
+  .calendar-room-select {
+    flex: 1 1 100%;
+  }
+
+  .legend-summary-preview {
+    display: none;
+  }
+
+  /* Activity cards: no per-cell zebra/hover backgrounds inside a card */
+  .table-card:has(.activity-row) .activity-row td {
+    background: transparent !important;
+  }
+}

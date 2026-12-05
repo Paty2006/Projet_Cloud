@@ -14,7 +14,9 @@
     "format": "prettier --write \"src/**/*.{js,ts,tsx}\" \"*.html\" \"*.scss\"",
     "format:check": "prettier --check \"src/**/*.{js,ts,tsx}\" \"*.html\" \"*.scss\"",
     "test": "tsx --test --test-force-exit test/**/*.test.ts test/**/*.test.tsx",
-    "test:coverage": "c8 --reporter=text --reporter=html --include=src npm test"
+    "test:coverage": "c8 --reporter=text --reporter=html --include=src npm test",
+    "deploy": "npm run build && npx firebase-tools deploy --only hosting",
+    "deploy:rules": "npx firebase-tools deploy --only firestore:rules"
   },
   "devDependencies": {
     "@testing-library/react": "^16.3.2",
@@ -37,6 +39,7 @@
   "dependencies": {
     "chart.js": "^4.5.1",
     "docx-preview": "^0.4.0",
+    "firebase": "^13.4.0",
     "jszip": "^3.10.1",
     "pdfjs-dist": "^6.1.200",
     "react": "^19.2.7",

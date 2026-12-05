@@ -7,9 +7,11 @@ import { NAV_ITEMS } from "./Sidebar.tsx";
 interface HeaderProps {
   currentView: string;
   onSelectView: (view: string) => void;
+  onOpenMobileNav?: () => void;
+  isMobileNavOpen?: boolean;
 }
 
-export const Header: React.FC<HeaderProps> = ({ currentView, onSelectView }) => {
+export const Header: React.FC<HeaderProps> = ({ currentView, onSelectView, onOpenMobileNav, isMobileNavOpen = false }) => {
   const currentLabel = React.useMemo(() => {
     const item = NAV_ITEMS.find(n => n.id === currentView);
     return item ? item.label : "Application";
@@ -19,9 +21,24 @@ export const Header: React.FC<HeaderProps> = ({ currentView, onSelectView }) => 
     <header className="top-bar">
       {/* Row 1: View Title on Left, Global Search & Quick Access on Right */}
       <div className="top-bar-row">
-        <h1 id="view-title" className="top-bar-title" style={{ margin: 0 }}>
-          {currentLabel}
-        </h1>
+        <div className="top-bar-title-group">
+          {/* Only visible on narrow screens, where the sidebar is hidden off-canvas. */}
+          <button
+            type="button"
+            className="mobile-nav-btn"
+            aria-label="Ouvrir le menu"
+            aria-controls="app-sidebar"
+            aria-expanded={isMobileNavOpen}
+            onClick={onOpenMobileNav}
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M3 18h18v-2H3v2zm0-5h18v-2H3v2zm0-7v2h18V6H3z" />
+            </svg>
+          </button>
+          <h1 id="view-title" className="top-bar-title" style={{ margin: 0 }}>
+            {currentLabel}
+          </h1>
+        </div>
         <div className="top-bar-actions" style={{ display: "flex", alignItems: "center", gap: "12px" }}>
           <GlobalSearch onSelectView={onSelectView} />
           <QuickAccess onSelectView={onSelectView} />
@@ -45,12 +62,7 @@ export const Header: React.FC<HeaderProps> = ({ currentView, onSelectView }) => 
             </svg>
           </button>
 
-          <button
-            type="button"
-            className="btn btn-secondary btn-compact"
-            id="add-estimation-btn-quick"
-            title="Créer une estimation rapide"
-          >
+          <button type="button" className="btn btn-secondary btn-compact" id="add-estimation-btn-quick" title="Créer une estimation rapide">
             Estimation
           </button>
 
@@ -60,7 +72,7 @@ export const Header: React.FC<HeaderProps> = ({ currentView, onSelectView }) => 
             id="add-activity-btn-quick"
             title="Créer une nouvelle activité (Soumission)"
           >
-            + Nouvelle Activité
+            + <span className="btn-label-long">Nouvelle </span>Activité
           </button>
         </div>
       </div>

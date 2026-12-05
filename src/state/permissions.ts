@@ -1,8 +1,10 @@
 /**
  * permissions.ts - Role-based view access, wired in ahead of real Firebase Auth so plugging in
  * actual sign-in later is a one-function swap (getCurrentUserRole's body) instead of threading
- * permission checks through the UI under time pressure. There is no login yet — every real user
- * today gets "full_access", so nothing here changes what anyone currently sees.
+ * permission checks through the UI under time pressure. With Firebase configured, the role comes
+ * from the signed-in user's allowed_users document (setSignedInUserRole); in local-only mode
+ * everyone gets "full_access". The Firestore rules enforce the same roles server-side — hiding a
+ * view here is only for convenience, not the security boundary.
  */
 
 export type UserRole = "full_access" | "dashboard_only";
@@ -22,10 +24,21 @@ const RESTRICTED_VIEWS: Partial<Record<UserRole, string[]>> = {
 // then reload. Clear it (or set it back to "full_access") to return to the normal view.
 const ROLE_OVERRIDE_KEY = "outil_marie_role_override_debug";
 
-// TODO(firebase-auth): once sign-in exists, replace the body of this function with the signed-in
-// user's real role (e.g. a custom claim or a field on their user doc) instead of the debug
-// override below.
+// Role of the signed-in team member, read at login from their allowed_users/{email} document
+// (see src/firebase/auth.ts). Null in local-only mode (no Firebase configured), where the debug
+// override below and the "full_access" default still apply.
+let signedInRole: UserRole | null = null;
+
+export function isUserRole(value: unknown): value is UserRole {
+  return value === "full_access" || value === "dashboard_only";
+}
+
+export function setSignedInUserRole(role: UserRole | null): void {
+  signedInRole = role;
+}
+
 export function getCurrentUserRole(): UserRole {
+  if (signedInRole) return signedInRole;
   try {
     const override = typeof localStorage !== "undefined" ? localStorage.getItem(ROLE_OVERRIDE_KEY) : null;
     if (override === "dashboard_only" || override === "full_access") return override;

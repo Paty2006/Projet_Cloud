@@ -2,9 +2,15 @@
 
 Outil de gestion des activités, de la facturation et du rapprochement comptable.
 
-L'application fonctionne entièrement dans le navigateur : toutes les données
-(salles, personnel, tarifs, activités, réservations) sont conservées sur
-l'ordinateur (IndexedDB), sans serveur ni compte à créer.
+L'application est hébergée sur **Firebase** et partagée par toute l'équipe :
+chaque personne se connecte avec son compte, et les données (salles,
+personnel, tarifs, activités, réservations, rapprochement) sont conservées
+dans Firestore et synchronisées en temps réel entre les postes. Elle reste
+utilisable sur téléphone (consultation hors du bureau).
+
+Adresse : https://outil-marie-examen.web.app (ou
+https://outil-marie-examen.firebaseapp.com si la première est bloquée par le
+réseau).
 
 ## Démarrage
 
@@ -22,6 +28,47 @@ l'ordinateur (IndexedDB), sans serveur ni compte à créer.
    | Alt+4     | Rapport de compte     |
    | Alt+5     | Configuration         |
    | Alt+6     | Sauvegarde            |
+
+## Accès de l'équipe (administratrice)
+
+Il n'y a pas d'inscription libre : l'administratrice crée les comptes et
+décide de leur rôle dans la [console Firebase](https://console.firebase.google.com/project/outil-marie-examen).
+
+1. **Authentication > Users > Ajouter un utilisateur** : courriel et mot de
+   passe temporaire (la personne pourra le changer avec « Mot de passe
+   oublié » sur l'écran de connexion).
+2. **Firestore Database > collection `allowed_users`** : créer un document
+   dont l'identifiant est le courriel **en minuscules**, avec un champ texte
+   `role` :
+   - `full_access` : peut consulter et modifier ;
+   - `dashboard_only` : consultation du tableau de bord seulement (aucune modification).
+3. Pour retirer un accès, supprimer le document `allowed_users` (et
+   désactiver le compte dans Authentication).
+
+Un compte qui n'est pas dans `allowed_users` peut se connecter mais ne voit
+aucune donnée : les règles de sécurité ([firestore.rules](firestore.rules))
+refusent toute lecture.
+
+## Nouveautés demandées par les utilisatrices
+
+- **Calendrier** : filtre par salle (menu « Toutes les salles » ou puces de
+  la légende pour en combiner plusieurs) ; le choix est mémorisé.
+- **Tableau de bord** : filtres par trimestres, mois ou période libre,
+  jour/soir (soir = à partir de 17 h, réglable), département, type et
+  catégorie de client, salle ; heures facturées / à facturer / non
+  facturées ; graphiques à barres horizontales ; tableau « Détail par » mois,
+  département, catégorie ou salle ; bouton « Exporter cette vue (Excel) ».
+- **Export Excel** : nouveau modèle « Rapport d'analyse » avec catégorie de
+  client, mois, moment (jour/soir), heures d'occupation, statut de
+  facturation et une feuille « PAR MOIS ».
+
+Définitions utilisées (à ajuster au besoin) :
+
+- *Facturée* : l'activité a un montant et est à l'état facturée/terminée
+  (ou a une date de facturation) ; *À facturer* : un montant mais pas encore
+  facturée ; *Non facturée* : aucun montant (sans frais).
+- *Catégorie de client* : le type de client de la grille tarifaire choisi
+  dans la réservation ; à défaut, Interne/Externe.
 
 ## Configuration initiale
 
@@ -43,6 +90,10 @@ en vigueur, sans perdre les taux précédents (utile pour les activités déjà
 passées).
 
 ## Sauvegarde automatique et restauration
+
+> En version partagée, les données sont déjà conservées par Firebase ; la
+> sauvegarde dans un fichier reste disponible comme copie de sécurité
+> supplémentaire.
 
 L'application utilise la **File System Access API** du navigateur pour
 sauvegarder automatiquement les données dans un fichier choisi par
@@ -97,7 +148,14 @@ npm test             # suite de tests
 npm run test:coverage # couverture de tests
 npm run typecheck    # vérification des types
 npm run lint          # analyse statique
+npm run deploy        # build + mise en ligne sur Firebase Hosting
+npm run deploy:rules  # publier firestore.rules
 ```
+
+`VITE_LOCAL_ONLY=1 npm run dev` lance l'app en mode local (IndexedDB, sans
+connexion) pour essayer des changements sans toucher aux données partagées.
+Le déploiement demande d'être connecté une fois avec
+`npx firebase-tools login`.
 
 Voir [test/SMOKE_TEST_CHECKLIST.md](test/SMOKE_TEST_CHECKLIST.md) pour la
 liste de vérifications manuelles à effectuer avant de fusionner sur `main`.

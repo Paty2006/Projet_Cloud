@@ -50,10 +50,23 @@ export const App: React.FC = () => {
   const settingsCommand = useSettingsCommand();
   const calendarCommand = useCalendarCommand();
   const [isHelpOpen, setIsHelpOpen] = React.useState(false);
+  // Phones / narrow windows: the sidebar is an off-canvas menu opened from the header's
+  // hamburger button (see styles/_responsive.scss); on desktop this state has no visible effect.
+  const [isMobileNavOpen, setIsMobileNavOpen] = React.useState(false);
 
   const handleSelectView = (view: string) => {
     setCurrentView(view);
+    setIsMobileNavOpen(false);
   };
+
+  useEffect(() => {
+    if (!isMobileNavOpen) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setIsMobileNavOpen(false);
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [isMobileNavOpen]);
 
   // One-time wiring for the legacy (non-React) modules still driving the activity drawer,
   // reconciliation, backup, calendar and datepicker DOM handlers — moved here from main.tsx so
@@ -103,18 +116,24 @@ export const App: React.FC = () => {
       <Sidebar
         currentView={effectiveView}
         onSelectView={handleSelectView}
-        onOpenHelp={() => setIsHelpOpen(true)}
+        onOpenHelp={() => {
+          setIsMobileNavOpen(false);
+          setIsHelpOpen(true);
+        }}
+        mobileOpen={isMobileNavOpen}
       />
+      {isMobileNavOpen && <div className="sidebar-backdrop" onClick={() => setIsMobileNavOpen(false)} aria-hidden="true" />}
 
       <main className="main-content">
-        <Header currentView={effectiveView} onSelectView={handleSelectView} />
+        <Header
+          currentView={effectiveView}
+          onSelectView={handleSelectView}
+          onOpenMobileNav={() => setIsMobileNavOpen(true)}
+          isMobileNavOpen={isMobileNavOpen}
+        />
 
         {/* Global Backup Banners */}
-        <div
-          id="backup-reminder-banner"
-          className="backup-alert-banner"
-          style={{ display: "none" }}
-        >
+        <div id="backup-reminder-banner" className="backup-alert-banner" style={{ display: "none" }}>
           <div id="backup-alert-text" className="backup-alert-message"></div>
           <button
             id="backup-banner-action-btn"
@@ -126,11 +145,7 @@ export const App: React.FC = () => {
           </button>
         </div>
 
-        <div
-          id="auto-backup-reminder-banner"
-          className="backup-alert-banner"
-          style={{ display: "none" }}
-        >
+        <div id="auto-backup-reminder-banner" className="backup-alert-banner" style={{ display: "none" }}>
           <div className="backup-alert-message">
             <svg viewBox="0 0 24 24" className="alert-icon" style={{ fill: "var(--warning-text)" }}>
               <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z" />

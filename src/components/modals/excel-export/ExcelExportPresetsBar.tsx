@@ -31,7 +31,10 @@ export function ExcelExportPresetsBar({
   return (
     <>
       <div className="excel-presets-bar">
-        <label htmlFor="excel-preset-select" style={{ fontWeight: 700, fontSize: "0.85rem", color: "var(--text-secondary)", whiteSpace: "nowrap" }}>
+        <label
+          htmlFor="excel-preset-select"
+          style={{ fontWeight: 700, fontSize: "0.85rem", color: "var(--text-secondary)", whiteSpace: "nowrap" }}
+        >
           📌 Préréglage :
         </label>
         <select
@@ -43,7 +46,9 @@ export function ExcelExportPresetsBar({
         >
           <option value="">-- Configuration actuelle --</option>
           {presets.map(p => (
-            <option key={p.id} value={p.id}>{p.name}</option>
+            <option key={p.id} value={p.id}>
+              {p.name}
+            </option>
           ))}
         </select>
         <button
@@ -86,8 +91,12 @@ export function ExcelExportPresetsBar({
               onChange={e => onPresetNameInputChange(e.target.value)}
               autoFocus
             />
-            <button type="button" className="btn btn-primary btn-sm" onClick={onSavePreset}>Enregistrer</button>
-            <button type="button" className="btn btn-secondary btn-sm" onClick={onCancelSaveBox}>Annuler</button>
+            <button type="button" className="btn btn-primary btn-sm" onClick={onSavePreset}>
+              Enregistrer
+            </button>
+            <button type="button" className="btn btn-secondary btn-sm" onClick={onCancelSaveBox}>
+              Annuler
+            </button>
           </div>
         </div>
       )}

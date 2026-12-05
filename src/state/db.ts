@@ -1,4 +1,14 @@
 import { openVersionedDb } from "./db-utils.ts";
+import {
+  isCloudMode,
+  getCloudReconDecisions,
+  saveCloudReconDecision,
+  deleteCloudReconDecision,
+  addCloudActivityVersion,
+  getCloudActivityVersions,
+  deleteCloudActivityVersions,
+  clearCloudActivityVersions
+} from "./cloud-store.ts";
 
 // --- IndexedDB Configuration for App State ---
 const APP_DB_NAME = "outil_marie_app";
@@ -37,6 +47,8 @@ export function openAppDb(): Promise<IDBDatabase> {
 // account+référence pair). Kept in their own IndexedDB store rather than appState so they aren't
 // wiped out by a JSON backup restore of unrelated activity data.
 export function getReconDecisionsFromDb(): Promise<any[]> {
+  // Shared version: the whole team reviews the same reconciliation (see cloud-store.ts).
+  if (isCloudMode()) return getCloudReconDecisions();
   return openAppDb().then(db => {
     return new Promise((resolve, reject) => {
       const tx = db.transaction("recon_decisions", "readonly");
@@ -49,6 +61,7 @@ export function getReconDecisionsFromDb(): Promise<any[]> {
 }
 
 export function saveReconDecisionToDb(decision: any): Promise<void> {
+  if (isCloudMode()) return saveCloudReconDecision(decision);
   return openAppDb().then(db => {
     return new Promise((resolve, reject) => {
       const tx = db.transaction("recon_decisions", "readwrite");
@@ -61,6 +74,7 @@ export function saveReconDecisionToDb(decision: any): Promise<void> {
 }
 
 export function deleteReconDecisionFromDb(key: string): Promise<void> {
+  if (isCloudMode()) return deleteCloudReconDecision(key);
   return openAppDb().then(db => {
     return new Promise((resolve, reject) => {
       const tx = db.transaction("recon_decisions", "readwrite");
@@ -73,6 +87,7 @@ export function deleteReconDecisionFromDb(key: string): Promise<void> {
 }
 
 export function addActivityVersionToDb(versionRecord: any): Promise<void> {
+  if (isCloudMode()) return addCloudActivityVersion(versionRecord);
   return openAppDb().then(db => {
     return new Promise((resolve, reject) => {
       const tx = db.transaction("activity_versions", "readwrite");
@@ -85,6 +100,7 @@ export function addActivityVersionToDb(versionRecord: any): Promise<void> {
 }
 
 export function getActivityVersionsFromDb(activityId: string): Promise<any[]> {
+  if (isCloudMode()) return getCloudActivityVersions(activityId);
   return openAppDb().then(db => {
     return new Promise((resolve, reject) => {
       const tx = db.transaction("activity_versions", "readonly");
@@ -104,6 +120,7 @@ export function pruneActivityVersions(activityId: string, maxVersions: number = 
     // Sort oldest first to delete the oldest ones
     versions.sort((a, b) => new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime());
     const toDelete = versions.slice(0, versions.length - maxVersions);
+    if (isCloudMode()) return deleteCloudActivityVersions(toDelete.map(v => v.versionId));
 
     return openAppDb().then(db => {
       return new Promise((resolve, reject) => {
@@ -127,6 +144,7 @@ export function pruneActivityVersions(activityId: string, maxVersions: number = 
 }
 
 export function clearAllActivityVersionsFromDb(): Promise<void> {
+  if (isCloudMode()) return clearCloudActivityVersions();
   return openAppDb().then(db => {
     return new Promise((resolve, reject) => {
       const tx = db.transaction("activity_versions", "readwrite");

@@ -14,6 +14,7 @@ import { logError } from "../../utils/logger.ts";
 import { appState, saveAppStateToDb } from "../../state/state.ts";
 import { getLastBackupDate, setLastBackupDate } from "../../state/settings-repository.ts";
 import { showToast, escapeHtml } from "../../utils/utils.ts";
+import { isCloudMode } from "../../state/cloud-store.ts";
 import { checkBackupReminder, renderBackupView } from "./reminder.ts";
 import {
   idbGetAutoBackupHandle,
@@ -186,7 +187,9 @@ function updateAutoBackupBanner(status: string, filename?: string) {
     btn.textContent = "Réactiver";
     banner.dataset.action = "reconnect";
     banner.style.display = "flex";
-  } else if (status === "disconnected") {
+  } else if (status === "disconnected" && !isCloudMode()) {
+    // Shared (cloud) mode keeps the data in Firestore, so a local backup file is an optional
+    // extra rather than the only copy: don't nag about it not being set up.
     textEl.textContent =
       "Aucune sauvegarde automatique n'est configurée. Connectez un dossier pour protéger votre travail en cas de problème avec cet ordinateur.";
     btn.textContent = "Connecter";

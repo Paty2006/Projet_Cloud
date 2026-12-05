@@ -96,6 +96,7 @@ export const QuickAccess: React.FC<QuickAccessProps> = ({ onSelectView }) => {
     <div className="quick-access-container" ref={containerRef} style={{ position: "relative" }}>
       <button
         id="quick-access-toggle-btn"
+        aria-label="Accès rapide"
         className="btn btn-secondary"
         type="button"
         onClick={() => setIsOpen(!isOpen)}
@@ -104,7 +105,7 @@ export const QuickAccess: React.FC<QuickAccessProps> = ({ onSelectView }) => {
         <svg viewBox="0 0 24 24" style={{ width: "16px", height: "16px", fill: "currentColor" }}>
           <path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z" />
         </svg>
-        <span>Accès rapide</span>
+        <span className="btn-label-long">Accès rapide</span>
         {totalCount > 0 && (
           <span
             id="quick-access-count-badge"
@@ -117,12 +118,11 @@ export const QuickAccess: React.FC<QuickAccessProps> = ({ onSelectView }) => {
       </button>
 
       {isOpen && (
-        <div
-          id="quick-access-dropdown-panel"
-          className="calendar-popover active"
-          style={{ width: "340px", right: 0, left: "auto" }}
-        >
-          <div id="quick-access-list-global" style={{ display: "flex", flexDirection: "column", gap: "8px", maxHeight: "360px", overflowY: "auto" }}>
+        <div id="quick-access-dropdown-panel" className="calendar-popover active" style={{ width: "340px", right: 0, left: "auto" }}>
+          <div
+            id="quick-access-list-global"
+            style={{ display: "flex", flexDirection: "column", gap: "8px", maxHeight: "360px", overflowY: "auto" }}
+          >
             {totalCount === 0 ? (
               <div style={{ color: "var(--text-muted)", fontSize: "0.85rem", padding: "4px" }}>
                 Aucune activité épinglée, consultée récemment ou à venir bientôt.

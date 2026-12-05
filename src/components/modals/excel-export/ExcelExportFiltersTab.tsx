@@ -38,19 +38,39 @@ export function ExcelExportFiltersTab({
         <h4 className="excel-section-title">📅 Période &amp; Dates</h4>
         <div className="excel-grid-2">
           <label className="form-label-radio">
-            <input type="radio" name="period_mode" checked={filters.periodMode === "active"} onChange={() => patchFilters({ periodMode: "active" })} />
+            <input
+              type="radio"
+              name="period_mode"
+              checked={filters.periodMode === "active"}
+              onChange={() => patchFilters({ periodMode: "active" })}
+            />
             Période active de l'application ({getSelectedYear() || "Année courante"})
           </label>
           <label className="form-label-radio">
-            <input type="radio" name="period_mode" checked={filters.periodMode === "all"} onChange={() => patchFilters({ periodMode: "all" })} />
+            <input
+              type="radio"
+              name="period_mode"
+              checked={filters.periodMode === "all"}
+              onChange={() => patchFilters({ periodMode: "all" })}
+            />
             Toutes les périodes (aucun filtre de date)
           </label>
           <label className="form-label-radio">
-            <input type="radio" name="period_mode" checked={filters.periodMode === "fiscal_year"} onChange={() => patchFilters({ periodMode: "fiscal_year" })} />
+            <input
+              type="radio"
+              name="period_mode"
+              checked={filters.periodMode === "fiscal_year"}
+              onChange={() => patchFilters({ periodMode: "fiscal_year" })}
+            />
             Année fiscale spécifique
           </label>
           <label className="form-label-radio">
-            <input type="radio" name="period_mode" checked={filters.periodMode === "custom_dates"} onChange={() => patchFilters({ periodMode: "custom_dates" })} />
+            <input
+              type="radio"
+              name="period_mode"
+              checked={filters.periodMode === "custom_dates"}
+              onChange={() => patchFilters({ periodMode: "custom_dates" })}
+            />
             Plage de dates personnalisée
           </label>
         </div>
@@ -67,7 +87,9 @@ export function ExcelExportFiltersTab({
               >
                 <option value="">-- Toutes les années --</option>
                 {allFiscalYears.map(y => (
-                  <option key={y} value={y}>{y}</option>
+                  <option key={y} value={y}>
+                    {y}
+                  </option>
                 ))}
               </select>
             </div>
@@ -76,8 +98,7 @@ export function ExcelExportFiltersTab({
               <div style={{ display: "flex", gap: 12, marginTop: 4 }}>
                 {[1, 2, 3, 4].map(q => (
                   <label key={q} style={{ fontSize: "0.85rem", cursor: "pointer" }}>
-                    <input type="checkbox" checked={filters.quarters.includes(q)} onChange={() => toggleQuarter(q)} />
-                    T{q}
+                    <input type="checkbox" checked={filters.quarters.includes(q)} onChange={() => toggleQuarter(q)} />T{q}
                   </label>
                 ))}
               </div>
@@ -130,11 +151,19 @@ export function ExcelExportFiltersTab({
             <label>Type de client :</label>
             <div className="excel-chk-group">
               <label className="excel-chk-item">
-                <input type="checkbox" checked={filters.clientTypes.includes("interne")} onChange={() => toggleListFilter("clientTypes", "interne")} />
+                <input
+                  type="checkbox"
+                  checked={filters.clientTypes.includes("interne")}
+                  onChange={() => toggleListFilter("clientTypes", "interne")}
+                />
                 Client Interne
               </label>
               <label className="excel-chk-item">
-                <input type="checkbox" checked={filters.clientTypes.includes("externe")} onChange={() => toggleListFilter("clientTypes", "externe")} />
+                <input
+                  type="checkbox"
+                  checked={filters.clientTypes.includes("externe")}
+                  onChange={() => toggleListFilter("clientTypes", "externe")}
+                />
                 Client Externe
               </label>
             </div>

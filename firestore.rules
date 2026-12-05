@@ -1,0 +1,64 @@
+rules_version = '2';
+
+// Security rules for the shared version of the app (see src/state/cloud-store.ts for the data
+// layout). Anything not matched below is denied by default.
+//
+// Access model:
+//  - Accounts are created by the administrator in the Firebase console (no self sign-up).
+//  - An account only gets access once a document allowed_users/{email in lowercase} exists,
+//    with a field  role: "full_access"  or  role: "dashboard_only".
+//  - "full_access" can read and write the shared data; "dashboard_only" can only read it.
+//  - allowed_users itself can only be edited from the Firebase console.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedInEmail() {
+      return request.auth != null && request.auth.token.email is string
+        ? request.auth.token.email.lower()
+        : "";
+    }
+
+    function teamDoc() {
+      return /databases/$(database)/documents/allowed_users/$(signedInEmail());
+    }
+
+    function isTeamMember() {
+      return signedInEmail() != "" && exists(teamDoc());
+    }
+
+    function canEdit() {
+      return isTeamMember() && get(teamDoc()).data.role == "full_access";
+    }
+
+    match /allowed_users/{email} {
+      allow read: if signedInEmail() != "" && signedInEmail() == email;
+      allow write: if false;
+    }
+
+    match /activities/{activityId} {
+      allow read: if isTeamMember();
+      allow write: if canEdit();
+    }
+
+    match /config/{docId} {
+      allow read: if isTeamMember();
+      allow write: if canEdit();
+    }
+
+    // Reconciliation decisions (validated/ignored ledger lines) and activity version history:
+    // shared by the team like the activities themselves.
+    match /recon_decisions/{key} {
+      allow read: if isTeamMember();
+      allow write: if canEdit();
+    }
+
+    match /activity_versions/{versionId} {
+      allow read: if isTeamMember();
+      allow write: if canEdit();
+    }
+
+    match /user_prefs/{uid} {
+      allow read, write: if isTeamMember() && request.auth.uid == uid;
+    }
+  }
+}

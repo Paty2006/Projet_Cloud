@@ -5,7 +5,15 @@ import { DEFAULT_CONFIG } from "./config-defaults.ts";
 import { checkBackupReminder } from "../services/backup/reminder.ts";
 import { scheduleAutoBackupWrite } from "../services/backup/auto-backup.ts";
 
-import { type AppState, appState, setAppState, notifyAppStateChange, subscribeAppState, useAppState, CURRENT_SCHEMA_VERSION } from "./store.ts";
+import {
+  type AppState,
+  appState,
+  setAppState,
+  notifyAppStateChange,
+  subscribeAppState,
+  useAppState,
+  CURRENT_SCHEMA_VERSION
+} from "./store.ts";
 import { getDefaultFiscalYear } from "./date-helpers.ts";
 import {
   sanitizeActivitiesList,
@@ -16,6 +24,7 @@ import {
 } from "./migrations.ts";
 import { getAppStateFromDb, saveAppStateToDb, saveSafetyBackupToDb, clearAllActivityVersionsFromDb } from "./db.ts";
 import { activitiesState } from "../activities-dom/activities-table-state.ts";
+import { isCloudMode, loadCloudState, saveCloudState, startCloudListeners } from "./cloud-store.ts";
 
 // Free technical services (no fee): paid technical items (location de projecteur, piano à
 // queue, projecteur / équipement informatique) live in appState.settings.services instead, so
@@ -103,8 +112,40 @@ function recordActivityView(id: string) {
   localStorage.setItem(RECENT_ACTIVITIES_KEY, JSON.stringify(ids.slice(0, RECENT_ACTIVITIES_MAX)));
 }
 
-// Load DB from IndexedDB (with transparent migration from localStorage)
+// Set when the shared (Firestore) database turned out to be empty at login and this browser's
+// local IndexedDB data was adopted instead: it must then be uploaded in full, which the final
+// saveDatabase() of loadDatabase() does since nothing has been synced yet.
+let uploadLocalDataToCloud = false;
+
+// Load the database: from Firestore in cloud mode (signed-in, shared version), otherwise from
+// IndexedDB (with transparent migration from localStorage).
 async function loadDatabase(): Promise<void> {
+  if (isCloudMode()) {
+    // Deliberately outside the try/catch below: in cloud mode a failed read (network, missing
+    // permission) must surface to the login screen as an error, never fall through to
+    // seedDatabase(), which would push empty defaults over the whole team's data.
+    let cloudData: any = await loadCloudState();
+    if (!cloudData) {
+      // First sign-in on an empty shared database: adopt this computer's existing local data
+      // (if any) so the move to the cloud doesn't start from scratch.
+      const localData = await getAppStateFromDb().catch(() => null);
+      if (localData && Array.isArray(localData.activities) && localData.activities.length > 0) {
+        cloudData = localData;
+        uploadLocalDataToCloud = true;
+      }
+    }
+    await applyLoadedData(cloudData);
+    if (uploadLocalDataToCloud) {
+      uploadLocalDataToCloud = false;
+      const saved = await saveDatabase();
+      if (saved) {
+        showToast("Les données de cet ordinateur ont été transférées vers la base partagée.", "success", 8000);
+      }
+    }
+    startRemoteSync();
+    return;
+  }
+
   try {
     let dbData = await getAppStateFromDb();
 
@@ -125,81 +166,88 @@ async function loadDatabase(): Promise<void> {
       }
     }
 
-    if (dbData) {
-      appState.schema_version = dbData.schema_version || 1;
-      appState.settings = dbData.settings || appState.settings;
-      appState.activities = sanitizeActivitiesList(dbData.activities);
-      appState.favorites = dbData.favorites || [];
-      appState.selected_year = dbData.selected_year || getDefaultFiscalYear();
-      appState.selected_quarters = dbData.selected_quarters || [1, 2, 3, 4];
-
-      // Safety check: ensure accounts, rooms, departments exist
-      if (!appState.settings.accounts) appState.settings.accounts = [...DEFAULT_CONFIG.accounts];
-      if (!appState.settings.rooms) appState.settings.rooms = [...DEFAULT_CONFIG.rooms];
-      if (!appState.settings.departments) appState.settings.departments = [...DEFAULT_CONFIG.departments];
-      if (!appState.settings.salaries || appState.settings.salaries.length === 0) appState.settings.salaries = [...DEFAULT_CONFIG.salaries];
-      if (!appState.settings.services) appState.settings.services = [...DEFAULT_CONFIG.services];
-      if (!appState.settings.global_tasks || appState.settings.global_tasks.length === 0)
-        appState.settings.global_tasks = [...DEFAULT_CONFIG.global_tasks];
-      if (!appState.settings.schedulable_tasks) appState.settings.schedulable_tasks = [...DEFAULT_CONFIG.schedulable_tasks];
-      if (!appState.settings.tax_rates) appState.settings.tax_rates = { ...DEFAULT_CONFIG.tax_rates };
-      if (appState.settings.last_backup_date === undefined) appState.settings.last_backup_date = "";
-      appState.settings.backup_reminder_days = parseInt(appState.settings.backup_reminder_days as any, 10);
-      if (isNaN(appState.settings.backup_reminder_days)) {
-        appState.settings.backup_reminder_days = 7;
-      }
-
-      // Sort accounts by code
-      if (appState.settings.accounts) {
-        appState.settings.accounts.sort((a, b) => a.code.localeCompare(b.code));
-      }
-
-      // Migrations below rewrite legacy data shapes in place and aren't reversible, so snapshot
-      // the as-loaded (pre-migration) data first. Best-effort: a failure here shouldn't block
-      // startup.
-      try {
-        await saveSafetyBackupToDb("migration", dbData);
-      } catch (e) {
-        logError("state", "sauvegarde de sécurité avant migration", e);
-      }
-
-      // Guard: run migrations in their own try/catch, separate from the outer one, whose only
-      // other failure path is a genuinely unreadable database and calls seedDatabase() — which
-      // would otherwise wipe every activity and setting if a migration bug threw partway
-      // through. A migration failing here must never be treated the same as "no database".
-      const preMigrationActivityCount = appState.activities.length;
-      let migrationFailed = false;
-      try {
-        migrateRoomsConfig(appState.settings.rooms);
-        migrateServicesConfig(appState.settings.services);
-        migrateActivities(appState.activities, appState.settings);
-        migrateSalariesConfig(appState.settings.salaries);
-      } catch (e) {
-        migrationFailed = true;
-        logError("state", "migration des données au chargement", e);
-      }
-
-      // Second guard: even without throwing, a migration bug could still silently empty out
-      // activities that existed a moment ago. Either way, fall back to the as-loaded (unmigrated)
-      // data rather than let a corrupted/emptied state be what the next saveDatabase() persists —
-      // the safety backup taken above remains available regardless.
-      if (migrationFailed || (preMigrationActivityCount > 0 && appState.activities.length === 0)) {
-        appState.settings = dbData.settings || appState.settings;
-        appState.activities = sanitizeActivitiesList(dbData.activities);
-        showToast(
-          "La mise à jour du format des données a échoué ou a produit un résultat inattendu : vos données précédentes ont été conservées telles quelles. Une copie de sécurité est aussi disponible dans Sauvegarde & Export.",
-          "error",
-          12000
-        );
-      }
-
-      // Drop favorites pointing at activities that no longer exist (deleted since last save)
-      appState.favorites = (appState.favorites || []).filter(id => appState.activities.some(a => a.id === id && !a.deleted));
-    } else {
-      await seedDatabase();
-    }
+    await applyLoadedData(dbData);
   } catch (e) {
     logError("state", "chargement de la base IndexedDB, valeurs par défaut utilisées", e);
+    await seedDatabase();
+  }
+}
+
+// Puts freshly loaded data (from IndexedDB or Firestore — same shape either way) into appState:
+// defaults for missing settings, safety snapshot, migrations. Seeds a new database when there's
+// nothing to load.
+async function applyLoadedData(dbData: any): Promise<void> {
+  if (dbData) {
+    appState.schema_version = dbData.schema_version || 1;
+    appState.settings = dbData.settings || appState.settings;
+    appState.activities = sanitizeActivitiesList(dbData.activities);
+    appState.favorites = dbData.favorites || [];
+    appState.selected_year = dbData.selected_year || getDefaultFiscalYear();
+    appState.selected_quarters = dbData.selected_quarters || [1, 2, 3, 4];
+
+    // Safety check: ensure accounts, rooms, departments exist
+    if (!appState.settings.accounts) appState.settings.accounts = [...DEFAULT_CONFIG.accounts];
+    if (!appState.settings.rooms) appState.settings.rooms = [...DEFAULT_CONFIG.rooms];
+    if (!appState.settings.departments) appState.settings.departments = [...DEFAULT_CONFIG.departments];
+    if (!appState.settings.salaries || appState.settings.salaries.length === 0) appState.settings.salaries = [...DEFAULT_CONFIG.salaries];
+    if (!appState.settings.services) appState.settings.services = [...DEFAULT_CONFIG.services];
+    if (!appState.settings.global_tasks || appState.settings.global_tasks.length === 0)
+      appState.settings.global_tasks = [...DEFAULT_CONFIG.global_tasks];
+    if (!appState.settings.schedulable_tasks) appState.settings.schedulable_tasks = [...DEFAULT_CONFIG.schedulable_tasks];
+    if (!appState.settings.tax_rates) appState.settings.tax_rates = { ...DEFAULT_CONFIG.tax_rates };
+    if (appState.settings.last_backup_date === undefined) appState.settings.last_backup_date = "";
+    appState.settings.backup_reminder_days = parseInt(appState.settings.backup_reminder_days as any, 10);
+    if (isNaN(appState.settings.backup_reminder_days)) {
+      appState.settings.backup_reminder_days = 7;
+    }
+
+    // Sort accounts by code
+    if (appState.settings.accounts) {
+      appState.settings.accounts.sort((a, b) => a.code.localeCompare(b.code));
+    }
+
+    // Migrations below rewrite legacy data shapes in place and aren't reversible, so snapshot
+    // the as-loaded (pre-migration) data first. Best-effort: a failure here shouldn't block
+    // startup.
+    try {
+      await saveSafetyBackupToDb("migration", dbData);
+    } catch (e) {
+      logError("state", "sauvegarde de sécurité avant migration", e);
+    }
+
+    // Guard: run migrations in their own try/catch, separate from the outer one, whose only
+    // other failure path is a genuinely unreadable database and calls seedDatabase() — which
+    // would otherwise wipe every activity and setting if a migration bug threw partway
+    // through. A migration failing here must never be treated the same as "no database".
+    const preMigrationActivityCount = appState.activities.length;
+    let migrationFailed = false;
+    try {
+      migrateRoomsConfig(appState.settings.rooms);
+      migrateServicesConfig(appState.settings.services);
+      migrateActivities(appState.activities, appState.settings);
+      migrateSalariesConfig(appState.settings.salaries);
+    } catch (e) {
+      migrationFailed = true;
+      logError("state", "migration des données au chargement", e);
+    }
+
+    // Second guard: even without throwing, a migration bug could still silently empty out
+    // activities that existed a moment ago. Either way, fall back to the as-loaded (unmigrated)
+    // data rather than let a corrupted/emptied state be what the next saveDatabase() persists —
+    // the safety backup taken above remains available regardless.
+    if (migrationFailed || (preMigrationActivityCount > 0 && appState.activities.length === 0)) {
+      appState.settings = dbData.settings || appState.settings;
+      appState.activities = sanitizeActivitiesList(dbData.activities);
+      showToast(
+        "La mise à jour du format des données a échoué ou a produit un résultat inattendu : vos données précédentes ont été conservées telles quelles. Une copie de sécurité est aussi disponible dans Sauvegarde & Export.",
+        "error",
+        12000
+      );
+    }
+
+    // Drop favorites pointing at activities that no longer exist (deleted since last save)
+    appState.favorites = (appState.favorites || []).filter(id => appState.activities.some(a => a.id === id && !a.deleted));
+  } else {
     await seedDatabase();
   }
 }
@@ -261,8 +309,77 @@ let remoteChangeWarningShown = false;
 if (crossTabSyncChannel) {
   crossTabSyncChannel.onmessage = (e: MessageEvent) => {
     if (e.data?.tabId === TAB_INSTANCE_ID) return;
+    // In cloud mode the Firestore listeners (startRemoteSync) already cover other tabs and other
+    // people; re-reading IndexedDB here would load this computer's stale local copy instead.
+    if (isCloudMode()) return;
     refreshFromRemoteChange();
   };
+}
+
+// The drawer holds the one place where typed-but-not-yet-autosaved edits live outside appState;
+// warn when a colleague changes the activity currently open in it.
+function warnIfOpenActivityChangedRemotely(changedActivityIds: string[]): void {
+  const openId = activitiesState.openedActivitySnapshot?.id;
+  if (!openId || !changedActivityIds.includes(openId)) return;
+  showToast(
+    "Une collègue vient de modifier l'activité que vous avez ouverte. Fermez puis rouvrez-la pour voir sa version avant de continuer vos changements.",
+    "warning",
+    0
+  );
+}
+
+// Applies changes made by other team members (Firestore onSnapshot) to appState and re-renders.
+// Started once, after the initial cloud load.
+let stopRemoteSync: (() => void) | null = null;
+function startRemoteSync(): void {
+  if (stopRemoteSync) return;
+  stopRemoteSync = startCloudListeners({
+    onActivity: (id, data) => {
+      if (data === null) {
+        appState.activities = appState.activities.filter(a => a.id !== id);
+        appState.favorites = (appState.favorites || []).filter(f => f !== id);
+        return;
+      }
+      const [act] = sanitizeActivitiesList([data]);
+      if (!act) return;
+      const idx = appState.activities.findIndex(a => a.id === id);
+      // New array reference so useAppState() selectors on appState.activities re-render.
+      appState.activities = idx === -1 ? [...appState.activities, act] : appState.activities.map((a, i) => (i === idx ? act : a));
+    },
+    onSettings: changed => {
+      appState.settings = { ...appState.settings, ...changed };
+    },
+    onBatchApplied: changedActivityIds => {
+      notifyAppStateChange();
+      warnIfOpenActivityChangedRemotely(changedActivityIds);
+    },
+    onError: e => {
+      logError("state", "écoute des modifications de la base partagée", e);
+      showToast("La synchronisation en direct avec la base partagée a été interrompue. Rechargez la page.", "error", 0);
+    }
+  });
+}
+
+// Shown once per offline period, so a flaky connection doesn't produce a toast per keystroke.
+let offlineNoticeShown = false;
+
+async function persistState(): Promise<void> {
+  if (!isCloudMode()) {
+    await saveAppStateToDb(appState);
+    return;
+  }
+  const result = await saveCloudState(appState);
+  if (result.pending && !offlineNoticeShown) {
+    offlineNoticeShown = true;
+    showToast(
+      "Connexion lente ou absente : vos modifications sont gardées sur cet appareil et seront envoyées automatiquement.",
+      "warning",
+      8000
+    );
+  } else if (!result.pending && offlineNoticeShown) {
+    offlineNoticeShown = false;
+    showToast("Connexion rétablie : vos modifications sont synchronisées.", "success");
+  }
 }
 
 async function refreshFromRemoteChange(): Promise<void> {
@@ -297,7 +414,7 @@ async function refreshFromRemoteChange(): Promise<void> {
 async function saveDatabase(): Promise<boolean> {
   let success = true;
   try {
-    await saveAppStateToDb(appState);
+    await persistState();
     if (lastSaveFailed) {
       showToast("La sauvegarde a repris normalement.", "success");
     }

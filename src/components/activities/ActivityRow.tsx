@@ -119,33 +119,59 @@ export function ActivityRow({
       style={{ cursor: "pointer", opacity: isFilled ? 1 : 0.5, fontStyle: isFilled ? "normal" : "italic" }}
     >
       <td
+        className="col-select"
         onClick={e => onToggleSelect(e, act.id)}
         style={{ textAlign: "center", verticalAlign: "middle", width: "22px", paddingLeft: "8px", paddingRight: "2px" }}
       >
         <label style={{ cursor: "pointer" }}>
           <span className="sr-only">Sélectionner l'activité {act.id}</span>
-          <input type="checkbox" className="activity-select-checkbox" checked={isSelected} onChange={() => {}} style={{ cursor: "pointer" }} />
+          <input
+            type="checkbox"
+            className="activity-select-checkbox"
+            checked={isSelected}
+            onChange={() => {}}
+            style={{ cursor: "pointer" }}
+          />
         </label>
       </td>
-      <td>{datesText}</td>
-      <td className="font-mono">{isFilled && act.coba ? act.coba : "-"}</td>
-      <td>
+      <td className="col-dates" data-label="Dates">
+        {datesText}
+      </td>
+      <td className="font-mono col-coba" data-label="COBA">
+        {isFilled && act.coba ? act.coba : "-"}
+      </td>
+      <td className="col-name">
         <span className="bold">{isFilled ? act.name : "Vierge"}</span> {statusBadge}
       </td>
-      <td>{isFilled ? (act.reservations || []).map(getReservationRoomAbbreviation).join(", ") : "-"}</td>
-      <td>{isFilled ? (hasBarService ? "Oui" : "") : "-"}</td>
-      <td>{isFilled ? (totalHostesses > 0 ? totalHostesses : "") : "-"}</td>
-      <td>{isFilled ? (hasTechnicalDirector ? "Oui" : "") : "-"}</td>
-      <td className="font-mono">{isFilled && activityReferences ? activityReferences : "-"}</td>
-      <td className="bold">{isFilled ? formatCurrency(totalRev) : "-"}</td>
-      <td>
+      <td className="col-rooms" data-label="Salle(s)">
+        {isFilled ? (act.reservations || []).map(getReservationRoomAbbreviation).join(", ") : "-"}
+      </td>
+      <td className="col-bar" data-label="Bar">
+        {isFilled ? (hasBarService ? "Oui" : "") : "-"}
+      </td>
+      <td className="col-hostess" data-label="Hôtesses">
+        {isFilled ? (totalHostesses > 0 ? totalHostesses : "") : "-"}
+      </td>
+      <td className="col-tech" data-label="Dir. technique">
+        {isFilled ? (hasTechnicalDirector ? "Oui" : "") : "-"}
+      </td>
+      <td className="font-mono col-ref" data-label="Référence">
+        {isFilled && activityReferences ? activityReferences : "-"}
+      </td>
+      <td className="bold col-revenue" data-label="Revenus">
+        {isFilled ? formatCurrency(totalRev) : "-"}
+      </td>
+      <td className="col-state">
         {isFilled ? (
           <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
             <span className={`badge ${getActivityStateBadgeClass(act.state)}`}>{getActivityStateLabel(act.state)}</span>
             {progress.total > 0 && (
               <>
                 <div className="progress-bar" title={`${progress.percent}%`}>
-                  <div className={`progress-bar-fill ${progress.percent >= 100 ? "complete" : ""}`} style={{ width: `${progress.percent}%` }} />
+                  <div
+                    className={`progress-bar-fill ${progress.percent >= 100 ? "complete" : ""}`}
+                    style={{ width: `${progress.percent}%` }}
+                  />
                 </div>
                 <span style={{ fontSize: "0.7rem", color: "var(--text-muted)" }}>
                   {progress.done}/{progress.total} tâches

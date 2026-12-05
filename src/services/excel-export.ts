@@ -23,12 +23,27 @@ import {
   formatCurrency
 } from "../utils/utils.ts";
 import { getExcelColName, getRevenueLines, QUARTER_END_FROZEN_COLS } from "./excel-export-utils.ts";
-import { type ExcelExportOptions, getDefaultExportOptions, getQuarterEndExportOptions } from "./excel-export-options.ts";
+import {
+  type ExcelExportOptions,
+  getDefaultExportOptions,
+  getQuarterEndExportOptions,
+  getAnalysisExportOptions
+} from "./excel-export-options.ts";
+import {
+  BILLING_STATUS_LABELS,
+  getActivityHours,
+  getActivityMonth,
+  getActivityRevenue,
+  getBillingStatus,
+  getClientCategory,
+  getTimeOfDayLabel,
+  formatMonthLabel
+} from "./activity-analytics.ts";
 import { filterActivitiesForExport, getQuarterEndActivities, getQuarterEndReconciliationCellRefs } from "./excel-export-filters.ts";
 import { buildQuarterEndBlob } from "./excel-export-xlsx-styling.ts";
 
 export type { ExcelExportOptions };
-export { getDefaultExportOptions, getQuarterEndExportOptions };
+export { getDefaultExportOptions, getQuarterEndExportOptions, getAnalysisExportOptions };
 export { filterActivitiesForExport, getQuarterEndActivities, getQuarterEndReconciliationCellRefs };
 export { getExcelColName };
 export {
@@ -72,6 +87,7 @@ function generateExcelWorkbook(xlsxInstance?: any, customOptions?: ExcelExportOp
 
   const options = customOptions || getDefaultExportOptions();
   const wb = lib.utils.book_new();
+  const rooms = getRooms() || [];
 
   // Filter activities, sorted by start date ascending (oldest first) — computed up front since the
   // quarter-end report's account columns (below) depend on which accounts actually carry an amount
@@ -135,12 +151,25 @@ function generateExcelWorkbook(xlsxInstance?: any, customOptions?: ExcelExportOp
     activeCols.push({ key: "client_type", header: "Client interne ou externe", width: 12, getValue: act => act.client_type || "" });
   if (options.columns.category)
     activeCols.push({ key: "category", header: "CATÉGORIE (Rébecca)", width: 15, getValue: act => act.category || act.event_type || "" });
+  if (options.columns.client_category)
+    activeCols.push({ key: "client_category", header: "CATÉGORIE DE CLIENT", width: 18, getValue: act => getClientCategory(act, rooms) });
+  if (options.columns.month)
+    activeCols.push({ key: "month", header: "MOIS", width: 11, getValue: act => formatMonthLabel(getActivityMonth(act)) });
   if (options.columns.rooms)
     activeCols.push({
       key: "rooms",
       header: "SALLE (menu déroulant)",
       width: 20,
       getValue: act => (act.reservations || []).map(getReservationRoomLabel).join(", ")
+    });
+  if (options.columns.time_of_day)
+    activeCols.push({ key: "time_of_day", header: "JOUR / SOIR", width: 12, getValue: act => getTimeOfDayLabel(act) });
+  if (options.columns.occupation_hours)
+    activeCols.push({
+      key: "occupation_hours",
+      header: "HEURES D'OCCUPATION",
+      width: 12,
+      getValue: act => Math.round(getActivityHours(act).total * 100) / 100
     });
   if (options.columns.remi_time) activeCols.push({ key: "remi_time", header: "TEMPS RÉMI (en heure)", width: 10, getValue: () => 0 });
   if (options.columns.department)
@@ -165,6 +194,15 @@ function generateExcelWorkbook(xlsxInstance?: any, customOptions?: ExcelExportOp
       getValue: act => getActivityReferences(act)
     });
   if (options.columns.state) activeCols.push({ key: "state", header: "STATUT", width: 12, getValue: act => act.state || "brouillon" });
+  if (options.columns.billing_status)
+    activeCols.push({
+      key: "billing_status",
+      header: "FACTURATION",
+      width: 22,
+      getValue: act => BILLING_STATUS_LABELS[getBillingStatus(act)]
+    });
+  if (options.columns.billed_at)
+    activeCols.push({ key: "billed_at", header: "DATE DE FACTURATION", width: 14, getValue: act => (act.billed_at || "").slice(0, 10) });
   if (options.columns.attendees_count)
     activeCols.push({ key: "attendees_count", header: "NOMBRE DE PARTICIPANTS", width: 12, getValue: act => act.attendees_count || 0 });
   if (options.columns.manager_name)
@@ -282,7 +320,7 @@ function generateExcelWorkbook(xlsxInstance?: any, customOptions?: ExcelExportOp
 
     activeCols.forEach((col, cIdx) => {
       const colLetter = getExcelColName(cIdx + 1);
-      if (col.accountCode || col.key === "total_revenue" || col.key === "room_sans_frais") {
+      if (col.accountCode || col.key === "total_revenue" || col.key === "room_sans_frais" || col.key === "occupation_hours") {
         if (options.sheets.useExcelFormulas) {
           totalRow[cIdx] = { t: "n", f: `SUM(${colLetter}${startRow}:${colLetter}${endRow})` };
         } else {
@@ -384,6 +422,40 @@ function generateExcelWorkbook(xlsxInstance?: any, customOptions?: ExcelExportOp
     });
     summaryData.push([]);
 
+    // Breakdown by client category (pricing-grid client type, or Interne/Externe)
+    summaryData.push(["RÉPARTITION PAR CATÉGORIE DE CLIENT"]);
+    summaryData.push(["Catégorie", "Nombre d'activités", "Revenus totaux ($)", "Heures d'occupation"]);
+    const categoryMap = new Map<string, { count: number; rev: number; hours: number }>();
+    activeActivities.forEach(a => {
+      const cat = getClientCategory(a, rooms);
+      const entry = categoryMap.get(cat) || { count: 0, rev: 0, hours: 0 };
+      entry.count += 1;
+      entry.rev += getRevenueLines(a).reduce((ds: number, d: any) => ds + (Number(d.amount) || 0), 0);
+      entry.hours += getActivityHours(a).total;
+      categoryMap.set(cat, entry);
+    });
+    [...categoryMap.entries()]
+      .sort((x, y) => y[1].count - x[1].count)
+      .forEach(([cat, val]) => summaryData.push([cat, val.count, val.rev, Math.round(val.hours * 100) / 100]));
+    summaryData.push([]);
+
+    // Day vs evening occupation and billing status
+    summaryData.push(["HEURES D'OCCUPATION"]);
+    const hoursTotals = { day: 0, evening: 0, billed: 0, to_bill: 0, not_billed: 0 };
+    activeActivities.forEach(a => {
+      const h = getActivityHours(a);
+      hoursTotals.day += h.day;
+      hoursTotals.evening += h.evening;
+      hoursTotals[getBillingStatus(a)] += h.total;
+    });
+    const r2 = (n: number) => Math.round(n * 100) / 100;
+    summaryData.push(["Heures de jour", r2(hoursTotals.day)]);
+    summaryData.push(["Heures de soir (début à 17 h ou après)", r2(hoursTotals.evening)]);
+    summaryData.push(["Heures facturées", r2(hoursTotals.billed)]);
+    summaryData.push(["Heures à facturer", r2(hoursTotals.to_bill)]);
+    summaryData.push(["Heures non facturées (sans frais)", r2(hoursTotals.not_billed)]);
+    summaryData.push([]);
+
     // Breakdown by GL Account
     summaryData.push(["RÉPARTITION PAR COMPTE GL"]);
     summaryData.push(["Code Compte", "Description", "Montant total ($)"]);
@@ -398,11 +470,98 @@ function generateExcelWorkbook(xlsxInstance?: any, customOptions?: ExcelExportOp
     });
 
     const wsSummary = lib.utils.aoa_to_sheet(summaryData);
-    wsSummary["!cols"] = [{ wch: 30 }, { wch: 30 }, { wch: 20 }];
+    wsSummary["!cols"] = [{ wch: 36 }, { wch: 30 }, { wch: 20 }, { wch: 20 }];
     lib.utils.book_append_sheet(wb, wsSummary, "SOMMAIRE");
   }
 
+  // Sheet 4: totals per month
+  if (options.sheets.includeMonthlySheet) {
+    lib.utils.book_append_sheet(wb, buildMonthlySheet(lib, activeActivities), "PAR MOIS");
+  }
+
   return wb;
+}
+
+/** "PAR MOIS" sheet: one row per month with activity counts, hours and revenue (plus a total row). */
+function buildMonthlySheet(lib: any, activities: any[]) {
+  interface MonthTotals {
+    count: number;
+    internal: number;
+    external: number;
+    hours: number;
+    day: number;
+    evening: number;
+    billed: number;
+    to_bill: number;
+    not_billed: number;
+    revenue: number;
+  }
+  const empty = (): MonthTotals => ({
+    count: 0,
+    internal: 0,
+    external: 0,
+    hours: 0,
+    day: 0,
+    evening: 0,
+    billed: 0,
+    to_bill: 0,
+    not_billed: 0,
+    revenue: 0
+  });
+  const months = new Map<string, MonthTotals>();
+  const total = empty();
+  activities.forEach(act => {
+    const key = getActivityMonth(act) || "(sans date)";
+    const m = months.get(key) || empty();
+    const h = getActivityHours(act);
+    const status = getBillingStatus(act);
+    const revenue = getActivityRevenue(act);
+    for (const t of [m, total]) {
+      t.count += 1;
+      if (act.client_type === "interne") t.internal += 1;
+      else t.external += 1;
+      t.hours += h.total;
+      t.day += h.day;
+      t.evening += h.evening;
+      t[status] += h.total;
+      t.revenue += revenue;
+    }
+    months.set(key, m);
+  });
+  const r2 = (n: number) => Math.round(n * 100) / 100;
+  const toRow = (label: string, t: MonthTotals) => [
+    label,
+    t.count,
+    t.internal,
+    t.external,
+    r2(t.hours),
+    r2(t.day),
+    r2(t.evening),
+    r2(t.billed),
+    r2(t.to_bill),
+    r2(t.not_billed),
+    r2(t.revenue)
+  ];
+  const rows: any[][] = [
+    [
+      "MOIS",
+      "ACTIVITÉS",
+      "INTERNES",
+      "EXTERNES",
+      "HEURES",
+      "HEURES JOUR",
+      "HEURES SOIR",
+      "H. FACTURÉES",
+      "H. À FACTURER",
+      "H. NON FACTURÉES",
+      "REVENUS ($)"
+    ],
+    ...[...months.entries()].sort((a, b) => a[0].localeCompare(b[0])).map(([key, t]) => toRow(formatMonthLabel(key), t))
+  ];
+  if (months.size > 0) rows.push(toRow("TOTAL", total));
+  const ws = lib.utils.aoa_to_sheet(rows);
+  ws["!cols"] = [14, 10, 10, 10, 10, 12, 12, 13, 13, 16, 14].map(wch => ({ wch }));
+  return ws;
 }
 
 function downloadBlob(blob: Blob, filename: string) {
@@ -432,6 +591,8 @@ async function runExportToExcel(_getExcelColName: (colIdx: number) => string, xl
       filenameSuffix += "_personnalise";
     } else if (options.mode === "quarter_end") {
       filenameSuffix += "_fin_trimestre";
+    } else if (options.mode === "analysis") {
+      filenameSuffix += "_analyse";
     }
     const filename = `compta_marie_rapport_${filenameSuffix}_${new Date().toISOString().split("T")[0]}.xlsx`;
 

@@ -21,7 +21,13 @@ export const COLUMN_OPTIONS: { key: keyof ExcelExportOptions["columns"]; label: 
   { key: "manager_company", label: "Entreprise du client" },
   { key: "manager_contact_info", label: "Courriel & Tél. du client" },
   { key: "description", label: "Description complète" },
-  { key: "notes", label: "Notes internes" }
+  { key: "notes", label: "Notes internes" },
+  { key: "client_category", label: "Catégorie de client (grille tarifaire)" },
+  { key: "month", label: "Mois" },
+  { key: "time_of_day", label: "Jour / soir" },
+  { key: "occupation_hours", label: "Heures d'occupation" },
+  { key: "billing_status", label: "État de facturation (facturée / à facturer / sans frais)" },
+  { key: "billed_at", label: "Date de facturation" }
 ];
 
 /**
@@ -51,10 +57,16 @@ export function ExcelExportColumnsTab({
   return (
     <>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
-        <h4 className="excel-section-title" style={{ margin: 0 }}>📊 Sélection des colonnes du tableau</h4>
+        <h4 className="excel-section-title" style={{ margin: 0 }}>
+          📊 Sélection des colonnes du tableau
+        </h4>
         <div>
-          <button type="button" className="btn btn-secondary btn-sm" onClick={() => onSetAllColumns(true)}>Tout cocher</button>
-          <button type="button" className="btn btn-secondary btn-sm" onClick={() => onSetAllColumns(false)}>Tout décocher</button>
+          <button type="button" className="btn btn-secondary btn-sm" onClick={() => onSetAllColumns(true)}>
+            Tout cocher
+          </button>
+          <button type="button" className="btn btn-secondary btn-sm" onClick={() => onSetAllColumns(false)}>
+            Tout décocher
+          </button>
         </div>
       </div>
 
@@ -69,10 +81,16 @@ export function ExcelExportColumnsTab({
 
       <div className="excel-form-section" style={{ marginTop: 16 }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10 }}>
-          <h4 className="excel-section-title" style={{ margin: 0 }}>💰 Comptes GL à inclure</h4>
+          <h4 className="excel-section-title" style={{ margin: 0 }}>
+            💰 Comptes GL à inclure
+          </h4>
           <div>
-            <button type="button" className="btn btn-secondary btn-sm" onClick={() => onSetAllAccounts(true)}>Tout cocher</button>
-            <button type="button" className="btn btn-secondary btn-sm" onClick={() => onSetAllAccounts(false)}>Tout décocher</button>
+            <button type="button" className="btn btn-secondary btn-sm" onClick={() => onSetAllAccounts(true)}>
+              Tout cocher
+            </button>
+            <button type="button" className="btn btn-secondary btn-sm" onClick={() => onSetAllAccounts(false)}>
+              Tout décocher
+            </button>
           </div>
         </div>
         <div className="excel-grid-2">
@@ -99,16 +117,36 @@ export function ExcelExportColumnsTab({
             Ligne de totaux généraux au bas du tableau
           </label>
           <label className="excel-chk-item">
-            <input type="checkbox" checked={sheets.useExcelFormulas} onChange={e => onPatchSheets({ useExcelFormulas: e.target.checked })} />
+            <input
+              type="checkbox"
+              checked={sheets.useExcelFormulas}
+              onChange={e => onPatchSheets({ useExcelFormulas: e.target.checked })}
+            />
             Utiliser des formules Excel (SUM, calcul de dates)
           </label>
           <label className="excel-chk-item">
-            <input type="checkbox" checked={sheets.includeRoomsSheet} onChange={e => onPatchSheets({ includeRoomsSheet: e.target.checked })} />
+            <input
+              type="checkbox"
+              checked={sheets.includeRoomsSheet}
+              onChange={e => onPatchSheets({ includeRoomsSheet: e.target.checked })}
+            />
             Inclure l'onglet "SALLES &amp; TARIFS"
           </label>
           <label className="excel-chk-item">
-            <input type="checkbox" checked={sheets.includeSummarySheet} onChange={e => onPatchSheets({ includeSummarySheet: e.target.checked })} />
+            <input
+              type="checkbox"
+              checked={sheets.includeSummarySheet}
+              onChange={e => onPatchSheets({ includeSummarySheet: e.target.checked })}
+            />
             Inclure l'onglet "SOMMAIRE SYNTHÉTIQUE"
+          </label>
+          <label className="excel-chk-item">
+            <input
+              type="checkbox"
+              checked={!!sheets.includeMonthlySheet}
+              onChange={e => onPatchSheets({ includeMonthlySheet: e.target.checked })}
+            />
+            Inclure l'onglet "PAR MOIS" (totaux mensuels)
           </label>
         </div>
       </div>

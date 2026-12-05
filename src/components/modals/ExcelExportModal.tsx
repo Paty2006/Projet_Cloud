@@ -18,6 +18,7 @@ import {
   exportToExcel,
   getDefaultExportOptions,
   getQuarterEndExportOptions,
+  getAnalysisExportOptions,
   filterActivitiesForExport,
   type ExcelExportOptions
 } from "../../services/excel-export.ts";
@@ -145,11 +146,16 @@ export const ExcelExportModal: React.FC = () => {
     close();
     if (options.mode === "standard") exportToExcel(getDefaultExportOptions());
     else if (options.mode === "quarter_end") exportToExcel(getQuarterEndExportOptions());
+    else if (options.mode === "analysis") exportToExcel(getAnalysisExportOptions());
     else exportToExcel(options);
   };
 
   const allFiscalYears = Array.from(
-    new Set(getActivities().filter(a => !a.deleted && a.date_start).map(a => a.date_start.substring(0, 4)))
+    new Set(
+      getActivities()
+        .filter(a => !a.deleted && a.date_start)
+        .map(a => a.date_start.substring(0, 4))
+    )
   )
     .sort()
     .reverse();
@@ -163,18 +169,17 @@ export const ExcelExportModal: React.FC = () => {
   return (
     <>
       <div className="modal-backdrop active" onClick={close} />
-      <div
-        className="modal excel-export-modal active"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="excel-export-modal-title"
-      >
+      <div className="modal excel-export-modal active" role="dialog" aria-modal="true" aria-labelledby="excel-export-modal-title">
         <div className="modal-header">
           <div>
-            <h3 className="modal-title" id="excel-export-modal-title">Exporter les activités au format Excel</h3>
+            <h3 className="modal-title" id="excel-export-modal-title">
+              Exporter les activités au format Excel
+            </h3>
             <p className="modal-subtitle">Configurez le rapport Excel, appliquez un préréglage ou utilisez le format standard.</p>
           </div>
-          <button type="button" className="btn-icon" title="Fermer (Échap)" onClick={close}>✕</button>
+          <button type="button" className="btn-icon" title="Fermer (Échap)" onClick={close}>
+            ✕
+          </button>
         </div>
 
         <div className="modal-content">

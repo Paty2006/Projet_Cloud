@@ -280,3 +280,70 @@ test("reopenCalendarModal reopens at the given past view/date", () => {
 });
 
 export {};
+
+test("clicking a room in the legend hides its activities, 'Tout afficher' brings them back", () => {
+  localStorage.removeItem("outil_marie_calendar_hidden_rooms");
+  setAppState(
+    baseState({
+      settings: { ...baseState().settings, rooms: [{ name: "Salle A" }, { name: "Salle B" }] },
+      activities: [
+        activity({ id: "a1", name: "Cours A", reservations: [{ room_name: "Salle A" }] }),
+        activity({ id: "b1", name: "Cours B", reservations: [{ room_name: "Salle B" }] })
+      ]
+    })
+  );
+  act(() => openCalendarAtDate("2025-08-15"));
+  const modal = document.getElementById("calendar-modal")!;
+  const names = () => [...modal.querySelectorAll(".event-calendar-day-item-name")].map(el => el.textContent);
+  assert.deepEqual(names(), ["Cours A", "Cours B"]);
+
+  const chipA = [...modal.querySelectorAll(".calendar-room-chip")].find(b => b.textContent === "Salle A")!;
+  fireEvent.click(chipA);
+  assert.equal(chipA.getAttribute("aria-pressed"), "false");
+  assert.deepEqual(names(), ["Cours B"]);
+  assert.match(modal.querySelector(".calendar-filter-badge")!.textContent!, /1\/2 affichées/);
+
+  fireEvent.click([...modal.querySelectorAll(".calendar-filter-link")].find(b => b.textContent === "Tout afficher")!);
+  assert.deepEqual(names(), ["Cours A", "Cours B"]);
+  localStorage.removeItem("outil_marie_calendar_hidden_rooms");
+});
+
+test("day view shows each slot's real hours from the reservation", () => {
+  setAppState(
+    baseState({
+      activities: [
+        activity({
+          reservations: [{ room_name: "Salle A", slots: [{ date: "2025-08-15", start_time: "18:30", end_time: "22:00" }] }]
+        })
+      ]
+    })
+  );
+  act(() => openCalendarAtDate("2025-08-15"));
+  const meta = document.getElementById("calendar-modal")!.querySelector(".event-calendar-day-item-meta")!.textContent!;
+  assert.match(meta, /18:30 - 22:00/);
+});
+
+test("the room select shows one room only, then back to all rooms", () => {
+  localStorage.removeItem("outil_marie_calendar_hidden_rooms");
+  setAppState(
+    baseState({
+      settings: { ...baseState().settings, rooms: [{ name: "Salle A" }, { name: "Salle B" }] },
+      activities: [
+        activity({ id: "a1", name: "Cours A", reservations: [{ room_name: "Salle A" }] }),
+        activity({ id: "b1", name: "Cours B", reservations: [{ room_name: "Salle B" }] })
+      ]
+    })
+  );
+  act(() => openCalendarAtDate("2025-08-15"));
+  const modal = document.getElementById("calendar-modal")!;
+  const select = modal.querySelector(".calendar-room-select select") as HTMLSelectElement;
+  const names = () => [...modal.querySelectorAll(".event-calendar-day-item-name")].map(el => el.textContent);
+
+  fireEvent.change(select, { target: { value: "Salle B" } });
+  assert.deepEqual(names(), ["Cours B"]);
+  assert.equal(select.value, "Salle B");
+
+  fireEvent.change(select, { target: { value: "" } });
+  assert.deepEqual(names(), ["Cours A", "Cours B"]);
+  localStorage.removeItem("outil_marie_calendar_hidden_rooms");
+});

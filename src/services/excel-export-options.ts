@@ -7,7 +7,7 @@ import { getSelectedYear, getSelectedQuarters } from "../state/state.ts";
 import { getAccounts } from "../state/settings-repository.ts";
 
 export interface ExcelExportOptions {
-  mode: "standard" | "custom" | "quarter_end";
+  mode: "standard" | "custom" | "quarter_end" | "analysis";
   filters: {
     periodMode: "active" | "all" | "fiscal_year" | "custom_dates";
     fiscalYear: string;
@@ -45,6 +45,14 @@ export interface ExcelExportOptions {
     manager_contact_info: boolean;
     description: boolean;
     notes: boolean;
+    // Management/analysis fields (see services/activity-analytics.ts). Optional so presets saved
+    // before they existed still load (missing = not exported).
+    client_category?: boolean;
+    month?: boolean;
+    time_of_day?: boolean;
+    occupation_hours?: boolean;
+    billing_status?: boolean;
+    billed_at?: boolean;
     accounts: string[]; // Selected account codes
     total_revenue: boolean;
   };
@@ -53,6 +61,8 @@ export interface ExcelExportOptions {
     useExcelFormulas: boolean;
     includeRoomsSheet: boolean;
     includeSummarySheet: boolean;
+    // "PAR MOIS" sheet: totals per month (activities, hours day/evening, billing status, revenue).
+    includeMonthlySheet?: boolean;
   };
 }
 
@@ -147,6 +157,56 @@ export function getQuarterEndExportOptions(): ExcelExportOptions {
       useExcelFormulas: true,
       includeRoomsSheet: false,
       includeSummarySheet: false
+    }
+  };
+}
+
+// Built-in management report: one row per activity with the analysis fields (month, client
+// category, day/evening, occupation hours, billing status) instead of every GL account column,
+// plus the "PAR MOIS" and "SOMMAIRE" sheets — the figures the coordinator used to rebuild by hand
+// with Excel filters. Leaves the "standard" template (which mirrors the original spreadsheet)
+// untouched.
+export function getAnalysisExportOptions(): ExcelExportOptions {
+  const base = getDefaultExportOptions();
+  return {
+    mode: "analysis",
+    filters: base.filters,
+    columns: {
+      id: true,
+      responsable: false,
+      name: true,
+      date_start: true,
+      date_end: false,
+      days_count: false,
+      client_type: true,
+      category: true,
+      rooms: true,
+      remi_time: false,
+      department: true,
+      room_sans_frais: true,
+      references: true,
+      state: true,
+      attendees_count: true,
+      manager_name: false,
+      manager_company: true,
+      manager_contact_info: false,
+      description: false,
+      notes: false,
+      client_category: true,
+      month: true,
+      time_of_day: true,
+      occupation_hours: true,
+      billing_status: true,
+      billed_at: true,
+      accounts: [],
+      total_revenue: true
+    },
+    sheets: {
+      includeTotalRow: true,
+      useExcelFormulas: true,
+      includeRoomsSheet: false,
+      includeSummarySheet: true,
+      includeMonthlySheet: true
     }
   };
 }

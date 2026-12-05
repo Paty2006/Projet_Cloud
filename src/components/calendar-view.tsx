@@ -22,6 +22,18 @@ import { getRooms } from "../state/settings-repository.ts";
 import { getRoomColor, getReservationRoomLabel } from "../utils/utils.ts";
 import { openActivityDrawer, openActivityDetailModal } from "../activities-dom/financials.ts";
 import { createDraftActivity } from "../activities-dom/form.ts";
+import {
+  OTHER_ROOMS_KEY,
+  reservationFilterKey,
+  activityOccursOn,
+  getSlotsOnDay,
+  getDisplayRoomLabel,
+  loadHiddenRooms,
+  saveHiddenRooms
+} from "./calendar/calendar-filters.ts";
+
+const NO_HIDDEN_ROOMS: ReadonlySet<string> = new Set();
+const CUSTOM_ROOM_SELECTION = "__custom__";
 
 const MONTH_NAMES_FR = [
   "Janvier",
@@ -78,14 +90,9 @@ function getParsedActivities(): ParsedActivity[] {
   return list;
 }
 
-function getActivitiesForDay(dateStr: string, parsedList?: ParsedActivity[]) {
-  const day = parseLocalDateStr(dateStr);
+function getActivitiesForDay(dateStr: string, parsedList?: ParsedActivity[], hiddenRooms: ReadonlySet<string> = NO_HIDDEN_ROOMS) {
   const list = parsedList || getParsedActivities();
-  const matches: any[] = [];
-  list.forEach(item => {
-    if (day >= item.start && day <= item.end) matches.push(item.act);
-  });
-  return matches;
+  return list.filter(item => activityOccursOn(item.act, dateStr, hiddenRooms)).map(item => item.act);
 }
 
 // ---------------------------------------------------------------------------
@@ -150,7 +157,8 @@ function DayCell({
   onEventClick,
   onHover,
   onUnhover,
-  parsedList
+  parsedList,
+  hiddenRooms
 }: {
   dateStr: string;
   dayNum: number | null;
@@ -162,8 +170,9 @@ function DayCell({
   onHover: (act: any, e: React.MouseEvent) => void;
   onUnhover: () => void;
   parsedList?: ParsedActivity[];
+  hiddenRooms: ReadonlySet<string>;
 }) {
-  const dayActivities = getActivitiesForDay(dateStr, parsedList);
+  const dayActivities = getActivitiesForDay(dateStr, parsedList, hiddenRooms);
   const displayNum = dayNum !== null ? dayNum : parseLocalDateStr(dateStr).getDate();
   const maxVisible = tall ? MAX_EVENTS_PER_DAY + 2 : MAX_EVENTS_PER_DAY;
   const visible = dayActivities.slice(0, maxVisible);
@@ -196,7 +205,7 @@ function DayCell({
       </button>
       <div className="event-calendar-cell-daynum">{displayNum}</div>
       {visible.map(act => {
-        const color = getRoomColor(getReservationRoomLabel((act.reservations || [])[0]));
+        const color = getRoomColor(getDisplayRoomLabel(act, hiddenRooms));
         const roomsLabel = (act.reservations || []).map(getReservationRoomLabel).join(", ");
         return (
           <div
@@ -240,6 +249,18 @@ export function CalendarModal({ command }: { command: Command | null }) {
   const [viewMode, setViewMode] = useState<ViewMode>("month");
   const [legendOpen, setLegendOpen] = useState(true);
   const [hover, setHover] = useState<HoverState | null>(null);
+  // Rooms unticked in the legend; remembered on this device between visits.
+  const [hiddenRooms, setHiddenRoomsState] = useState<Set<string>>(() => loadHiddenRooms());
+  const setHiddenRooms = (next: Set<string>) => {
+    setHiddenRoomsState(next);
+    saveHiddenRooms(next);
+  };
+  const toggleRoom = (key: string) => {
+    const next = new Set(hiddenRooms);
+    if (next.has(key)) next.delete(key);
+    else next.add(key);
+    setHiddenRooms(next);
+  };
 
   const lastSeqRef = useRef(0);
   useEffect(() => {
@@ -247,6 +268,8 @@ export function CalendarModal({ command }: { command: Command | null }) {
     lastSeqRef.current = command.seq;
     setRefDate(command.refDate);
     setViewMode(command.viewMode);
+    // Keep the filter panel open while a filter is active, so it's obvious why activities are missing.
+    // Long room lists stay collapsed: the room <select> in the toolbar covers the common case.
     setLegendOpen(getRooms().length <= 5);
     setIsOpen(true);
   }, [command]);
@@ -323,6 +346,25 @@ export function CalendarModal({ command }: { command: Command | null }) {
 
   const rooms = getRooms();
   const parsedList = getParsedActivities();
+  // One filter chip per configured room, plus one grouping free-text rooms and activities with no
+  // room yet (only when some exist, to keep the legend short).
+  const hasOtherRooms = parsedList.some(
+    ({ act }) =>
+      (act.reservations || []).length === 0 || (act.reservations || []).some((r: any) => reservationFilterKey(r) === OTHER_ROOMS_KEY)
+  );
+  const roomFilterOptions = [
+    ...rooms.map((r: { name: string }) => ({ key: r.name, label: r.name, color: getRoomColor(r.name) })),
+    ...(hasOtherRooms || hiddenRooms.has(OTHER_ROOMS_KEY) ? [{ key: OTHER_ROOMS_KEY, label: "Autres / sans salle", color: "#94a3b8" }] : [])
+  ];
+  // State of the toolbar's room <select>: every room, exactly one room, or a custom multi-room pick
+  // made with the chips.
+  const visibleRoomOptions = roomFilterOptions.filter(o => !hiddenRooms.has(o.key));
+  const visibleRoomCount = visibleRoomOptions.length;
+  const roomSelectValue = hiddenRooms.size === 0 ? "" : visibleRoomCount === 1 ? visibleRoomOptions[0].key : CUSTOM_ROOM_SELECTION;
+  const selectSingleRoom = (key: string) => {
+    if (!key) setHiddenRooms(new Set());
+    else setHiddenRooms(new Set(roomFilterOptions.map(o => o.key).filter(k => k !== key)));
+  };
 
   let monthLabel = "";
   let gridClass = "event-calendar-grid-month";
@@ -361,6 +403,7 @@ export function CalendarModal({ command }: { command: Command | null }) {
           onHover={onHover}
           onUnhover={onUnhover}
           parsedList={parsedList}
+          hiddenRooms={hiddenRooms}
         />
       );
     }
@@ -415,6 +458,7 @@ export function CalendarModal({ command }: { command: Command | null }) {
           onHover={onHover}
           onUnhover={onUnhover}
           parsedList={parsedList}
+          hiddenRooms={hiddenRooms}
         />
       );
     }
@@ -428,16 +472,24 @@ export function CalendarModal({ command }: { command: Command | null }) {
     const dateStr = toDateStr(refDate);
     monthLabel = `${DAY_NAMES_FR[refDate.getDay()]} ${refDate.getDate()} ${MONTH_NAMES_FR[refDate.getMonth()]} ${refDate.getFullYear()}`;
     gridClass = "event-calendar-grid-day";
-    const dayActivities = getActivitiesForDay(dateStr, parsedList);
+    const dayActivities = getActivitiesForDay(dateStr, parsedList, hiddenRooms);
 
     body =
       dayActivities.length === 0 ? (
         <div className="event-calendar-day-empty">Aucune activité prévue cette journée.</div>
       ) : (
         dayActivities.map(act => {
-          const color = getRoomColor(getReservationRoomLabel((act.reservations || [])[0]));
+          const color = getRoomColor(getDisplayRoomLabel(act, hiddenRooms));
           const roomsLabel = (act.reservations || []).map(getReservationRoomLabel).join(", ") || "-";
-          const timeLabel = act.start_time || act.end_time ? `${act.start_time || "?"} - ${act.end_time || "?"}` : "";
+          // This day's actual time slots (room + hours); legacy records without slots may still
+          // carry activity-level start/end times.
+          const daySlots = getSlotsOnDay(act, dateStr, hiddenRooms);
+          const timeLabel =
+            daySlots.length > 0
+              ? daySlots.map(s => `${s.start_time || "?"} - ${s.end_time || "?"}${daySlots.length > 1 ? ` (${s.room})` : ""}`).join(", ")
+              : act.start_time || act.end_time
+                ? `${act.start_time || "?"} - ${act.end_time || "?"}`
+                : "";
           return (
             <div
               key={act.id}
@@ -505,6 +557,23 @@ export function CalendarModal({ command }: { command: Command | null }) {
                 </button>
               ))}
             </div>
+            {/* Quick single-room filter, always visible (the chips below handle multi-room picks). */}
+            <label className="calendar-room-select">
+              <span className="sr-only">Salle affichée</span>
+              <select className="form-input" value={roomSelectValue} onChange={e => selectSingleRoom(e.target.value)}>
+                <option value="">Toutes les salles</option>
+                {roomFilterOptions.map(option => (
+                  <option key={option.key} value={option.key}>
+                    {option.label}
+                  </option>
+                ))}
+                {roomSelectValue === CUSTOM_ROOM_SELECTION && (
+                  <option value={CUSTOM_ROOM_SELECTION} disabled>
+                    Plusieurs salles ({visibleRoomCount})
+                  </option>
+                )}
+              </select>
+            </label>
           </div>
           <details
             className="event-calendar-legend-details"
@@ -512,10 +581,22 @@ export function CalendarModal({ command }: { command: Command | null }) {
             onToggle={e => setLegendOpen((e.target as HTMLDetailsElement).open)}
           >
             <summary className="event-calendar-legend-summary">
-              <span className="legend-summary-title">Légende des salles</span>
+              <span className="legend-summary-title">
+                Filtrer par salle
+                {hiddenRooms.size > 0 && (
+                  <span className="calendar-filter-badge">
+                    {roomFilterOptions.filter(o => !hiddenRooms.has(o.key)).length}/{roomFilterOptions.length} affichées
+                  </span>
+                )}
+              </span>
               <span className="legend-summary-preview">
                 {rooms.map((r: { name: string }) => (
-                  <span key={r.name} className="room-color-dot" style={{ backgroundColor: getRoomColor(r.name) }} title={r.name} />
+                  <span
+                    key={r.name}
+                    className={`room-color-dot${hiddenRooms.has(r.name) ? " is-hidden" : ""}`}
+                    style={{ backgroundColor: getRoomColor(r.name) }}
+                    title={r.name}
+                  />
                 ))}
               </span>
               <span className="legend-chevron">
@@ -524,15 +605,46 @@ export function CalendarModal({ command }: { command: Command | null }) {
                 </svg>
               </span>
             </summary>
-            <div className="event-calendar-legend">
-              {rooms.map((r: { name: string }) => (
-                <span key={r.name} className="event-calendar-legend-item">
-                  <span className="room-color-swatch" style={{ backgroundColor: getRoomColor(r.name) }} />
-                  {r.name}
-                </span>
-              ))}
+            <div className="event-calendar-legend" role="group" aria-label="Salles affichées dans le calendrier">
+              {roomFilterOptions.map(option => {
+                const shown = !hiddenRooms.has(option.key);
+                return (
+                  <button
+                    key={option.key}
+                    type="button"
+                    className={`event-calendar-legend-item calendar-room-chip${shown ? " is-active" : ""}`}
+                    aria-pressed={shown}
+                    title={shown ? `Masquer ${option.label}` : `Afficher ${option.label}`}
+                    onClick={() => toggleRoom(option.key)}
+                  >
+                    <span className="room-color-swatch" style={{ backgroundColor: option.color }} />
+                    {option.label}
+                  </button>
+                );
+              })}
+              <span className="calendar-filter-actions">
+                <button
+                  type="button"
+                  className="calendar-filter-link"
+                  onClick={() => setHiddenRooms(new Set())}
+                  disabled={hiddenRooms.size === 0}
+                >
+                  Tout afficher
+                </button>
+                <button
+                  type="button"
+                  className="calendar-filter-link"
+                  onClick={() => setHiddenRooms(new Set(roomFilterOptions.map(o => o.key)))}
+                  disabled={hiddenRooms.size === roomFilterOptions.length}
+                >
+                  Tout masquer
+                </button>
+              </span>
             </div>
           </details>
+          {hiddenRooms.size > 0 && hiddenRooms.size === roomFilterOptions.length && (
+            <p className="calendar-filter-empty">Aucune salle sélectionnée : cliquez sur une salle ci-dessus pour l'afficher.</p>
+          )}
           <div className={`event-calendar-grid ${gridClass}`}>{body}</div>
         </div>
         <div className="modal-footer">

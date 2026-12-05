@@ -68,20 +68,47 @@ appState = {
   fichier hors de ce petit noyau n'importe `appState` pour lire ou écrire
   un champ précis.
 
-### Pour l'équipe Firebase
+### Version partagée (Firebase) — fait
 
-Le remplacement d'IndexedDB par Firestore demandera presque certainement de
-sortir d'un modèle "un seul blob" vers un document par activité, un document
-(ou une collection) par type de paramètre, etc. — `CURRENT_SCHEMA_VERSION`
-dans [store.ts](src/state/store.ts) existe déjà pour anticiper ça. Le travail
-se concentrera sur :
-1. Remplacer le contenu de `db.ts` (les fonctions `getAppStateFromDb` /
-   `saveAppStateToDb` / etc.) par des appels Firestore.
-2. Adapter `activities-repository.ts` / `settings-repository.ts` si le
-   découpage en documents distincts change leur signature (ex. passer d'un
-   `get()` synchrone à une lecture asynchrone/temps réel).
-3. Ajouter l'authentification (actuellement `src/state/permissions.ts`
-   simule un seul rôle "full_access" — pas de vrai login).
+Quand Firebase est configuré ([src/firebase/config.ts](src/firebase/config.ts)),
+l'app démarre derrière un écran de connexion
+([AuthGate.tsx](src/components/auth/AuthGate.tsx)) et la persistance passe
+par Firestore au lieu d'IndexedDB. `appState` et les repositories n'ont pas
+changé : seuls le chargement et la sauvegarde sont aiguillés.
+
+- [cloud-store.ts](src/state/cloud-store.ts) : chargement initial,
+  sauvegarde **par différence** (seuls les documents/champs modifiés sont
+  envoyés, en lots de 450 opérations au plus) et écoute en temps réel
+  (`onSnapshot`) des changements faits par les collègues.
+- [state.ts](src/state/state.ts) : `loadDatabase()` / `persistState()`
+  choisissent Firestore en mode nuage ; à la première connexion sur une base
+  vide, les activités locales du navigateur sont envoyées (migration).
+- [db.ts](src/state/db.ts) : les décisions de rapprochement et l'historique
+  des versions d'activité passent aussi par Firestore en mode nuage.
+- Cache hors ligne persistant : les modifications faites sans réseau sont
+  mises en file et envoyées au retour de la connexion (un message l'indique).
+
+Modèle Firestore :
+
+| Collection / document         | Contenu                                                     |
+| ----------------------------- | ----------------------------------------------------------- |
+| `activities/{id}`             | une activité par document                                   |
+| `config/settings`             | un champ par clé de `appState.settings` + `_schema_version` |
+| `user_prefs/{uid}`            | favoris et période choisie (propres à chaque personne)      |
+| `recon_decisions/{clé encodée}` | lignes de rapprochement validées/ignorées                 |
+| `activity_versions/{versionId}` | historique des versions d'activité                        |
+| `allowed_users/{courriel}`    | liste blanche : champ `role` = `full_access` ou `dashboard_only` |
+
+Chaque document écrit porte `_meta: { updated_at, updated_by }` (retiré à la
+lecture). Les règles de sécurité sont dans [firestore.rules](firestore.rules) :
+seuls les comptes présents dans `allowed_users` lisent les données, seuls
+les `full_access` les modifient, et `allowed_users` n'est modifiable que
+depuis la console Firebase.
+
+Mode local conservé : sans configuration Firebase, ou avec
+`VITE_LOCAL_ONLY=1 npm run dev`, l'app fonctionne comme avant (IndexedDB,
+sans connexion) — utile pour développer sans toucher aux données de
+l'équipe. Les tests Node tournent toujours en mode local.
 
 ## 2. Migration React — ce qui est vivant, ce qui ne l'est pas
 
