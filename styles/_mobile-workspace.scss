@@ -1,10 +1,7 @@
 .row-field { display: contents; }
-.mobile-activity-section { display: none; }
 .row-field-label, .mobile-report-sort { display: none; }
 
 @media (max-width: 900px) {
-  .mobile-activity-section { display: grid; flex-shrink: 0; gap: 6px; padding: 8px 16px 12px; font-size: 12px; color: var(--text-secondary); }
-  .mobile-activity-section select { width: 100%; min-height: 44px; font-size: 16px; }
   .drawer .activity-tabs { display: none; }
   .settings-section-select { display: grid; gap: 8px; font-size: 14px; font-weight: 600; }
   .settings-section-select select { width: 100%; min-width: 0; }

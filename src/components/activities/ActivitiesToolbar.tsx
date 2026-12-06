@@ -1,4 +1,5 @@
 import type React from "react";
+import { useState } from "react";
 import { openCalendarModal } from "../calendar-view.tsx";
 import { ACTIVITY_STATES } from "./activity-state-helpers.ts";
 import type { Room } from "../../state/store.ts";
@@ -10,6 +11,10 @@ import type { Room } from "../../state/store.ts";
  * to localStorage.
  */
 export function ActivitiesToolbar({
+  sortKey,
+  sortOrder,
+  onSortChange,
+  resultCount,
   showDetails,
   onToggleDetails,
   searchQuery,
@@ -24,6 +29,10 @@ export function ActivitiesToolbar({
   hasActiveFilters,
   onResetFilters
 }: {
+  sortKey: string;
+  sortOrder: "asc" | "desc";
+  onSortChange: (key: string, order: "asc" | "desc") => void;
+  resultCount: number;
   showDetails: boolean;
   onToggleDetails: () => void;
   searchQuery: string;
@@ -38,6 +47,8 @@ export function ActivitiesToolbar({
   hasActiveFilters: boolean;
   onResetFilters: () => void;
 }) {
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const filterCount = selectedSalles.length + selectedClientTypes.length + selectedStatuses.length;
   return (
     <div className="table-toolbar">
       <div className="search-wrapper">
@@ -49,14 +60,36 @@ export function ActivitiesToolbar({
           type="text"
           id="activity-search"
           className="search-input"
-          placeholder="Rechercher par activité, responsable, facture..."
+          placeholder="Activité, responsable ou facture"
           value={searchQuery}
           onChange={e => onSearchChange(e.target.value)}
         />
       </div>
 
-      <div className="filter-actions">
-        <button type="button" className="btn btn-secondary" aria-pressed={showDetails} onClick={onToggleDetails}
+      <div className="activities-mobile-controls">
+        <button type="button" className="btn btn-secondary" aria-expanded={filtersOpen} aria-controls="activity-filter-options"
+          onClick={() => setFiltersOpen(open => !open)}>
+          {filtersOpen ? "Fermer les filtres" : "Filtrer et trier"}{filterCount > 0 ? ` (${filterCount})` : ""}
+        </button>
+        <button type="button" className="btn btn-secondary" onClick={() => openCalendarModal()}>Calendrier</button>
+      </div>
+      <div id="activity-filter-options" className={`filter-actions${filtersOpen ? " is-mobile-open" : ""}`}>
+        <div className="activities-mobile-sort">
+          <label htmlFor="activities-mobile-sort">Trier les activités</label>
+          <select id="activities-mobile-sort" className="select-input" value={`${sortKey}:${sortOrder}`}
+            onChange={e => { const [key, order] = e.target.value.split(":"); onSortChange(key, order as "asc" | "desc"); }}>
+            <option value="id:desc">Dernières ajoutées</option>
+            <option value="id:asc">Premières ajoutées</option>
+            <option value="date_start:desc">Date : plus récentes</option>
+            <option value="date_start:asc">Date : plus anciennes</option>
+            <option value="name:asc">Nom : A à Z</option>
+            <option value="name:desc">Nom : Z à A</option>
+            <option value="totalRev:desc">Revenu : décroissant</option>
+            <option value="totalRev:asc">Revenu : croissant</option>
+            {!["id", "date_start", "name", "totalRev"].includes(sortKey) && <option value={`${sortKey}:${sortOrder}`}>Tri choisi sur ordinateur</option>}
+          </select>
+        </div>
+        <button type="button" className="btn btn-secondary activities-desktop-control" aria-pressed={showDetails} onClick={onToggleDetails}
           title="Afficher COBA, bar, hôtesses et direction technique">
           Colonnes détaillées
         </button>
@@ -157,12 +190,15 @@ export function ActivitiesToolbar({
         </button>
 
         {/* Calendar View Button */}
-        <button type="button" className="btn btn-secondary" title="Voir le calendrier des événements" onClick={() => openCalendarModal()}>
+        <button type="button" className="btn btn-secondary activities-desktop-control" title="Voir le calendrier des événements" onClick={() => openCalendarModal()}>
           <svg viewBox="0 0 24 24" style={{ width: "16px", height: "16px", fill: "currentColor", marginRight: "6px", verticalAlign: "-3px" }}>
             <path d="M19 3h-1V1h-2v2H8V1H6v2H5c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 18H5V8h14v13zM7 10h5v5H7z" />
           </svg>
           Calendrier
         </button>
+      </div>
+      <div className="activities-mobile-results" role="status">{resultCount} activité{resultCount !== 1 ? "s" : ""}{hasActiveFilters ? " trouvée" + (resultCount !== 1 ? "s" : "") : ""}
+        {hasActiveFilters && <button type="button" className="btn btn-ghost" onClick={onResetFilters}>Tout effacer</button>}
       </div>
     </div>
   );

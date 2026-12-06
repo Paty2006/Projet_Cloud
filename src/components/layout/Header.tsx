@@ -5,6 +5,7 @@ import { PeriodSelector } from "./PeriodSelector.tsx";
 import { NAV_ITEMS } from "./Sidebar.tsx";
 import { showToast } from "../../utils/utils.ts";
 import { canAccessView, getCurrentUserRole } from "../../state/permissions.ts";
+import { useAppState } from "../../state/state.ts";
 
 interface HeaderProps {
   currentView: string;
@@ -16,6 +17,9 @@ export const Header: React.FC<HeaderProps> = ({
   onSelectView
 }) => {
   const [exporting, setExporting] = React.useState(false);
+  const [activityOptionsOpen, setActivityOptionsOpen] = React.useState(false);
+  const selectedYear = useAppState(s => s.selected_year);
+  const selectedQuarters = useAppState(s => s.selected_quarters);
   const canEdit = canAccessView("activities", getCurrentUserRole());
   const hasPeriod = ["dashboard", "activities", "validation", "account-report"].includes(currentView);
   const hasCreation = ["dashboard", "activities"].includes(currentView);
@@ -40,6 +44,7 @@ export const Header: React.FC<HeaderProps> = ({
     <header
       className="top-bar"
       data-view={currentView}
+      data-activity-options={activityOptionsOpen ? "open" : "closed"}
     >
       {/* Row 1: View Title on Left, Global Search & Quick Access on Right */}
       <div className="top-bar-row">
@@ -50,7 +55,15 @@ export const Header: React.FC<HeaderProps> = ({
             </h1>
           </div>
         </div>
-        <div className="top-bar-actions" style={{ display: "flex", alignItems: "center", gap: "12px" }}>
+        {currentView === "activities" && (
+          <button type="button" className="btn btn-secondary activities-mobile-options"
+            aria-expanded={activityOptionsOpen} aria-controls="header-context-toolbar header-search-actions"
+            onClick={() => setActivityOptionsOpen(open => !open)}>
+            <span>{selectedYear} · {selectedQuarters.length === 4 ? "Année entière" : selectedQuarters.length ? [...selectedQuarters].sort().map(q => `T${q}`).join(", ") : "Aucun trimestre"}</span>
+            <span>{activityOptionsOpen ? "Fermer" : "Période et outils"}</span>
+          </button>
+        )}
+        <div id="header-search-actions" className="top-bar-actions" style={{ display: "flex", alignItems: "center", gap: "12px" }}>
           <GlobalSearch onSelectView={onSelectView} />
           <div className="header-secondary">
             <QuickAccess onSelectView={onSelectView} />
@@ -59,7 +72,7 @@ export const Header: React.FC<HeaderProps> = ({
       </div>
 
       {/* Row 2: Period Selector on Left, Quick Action Buttons on Right */}
-      <div className="top-bar-row context-toolbar" hidden={!hasPeriod}>
+      <div id="header-context-toolbar" className="top-bar-row context-toolbar" hidden={!hasPeriod}>
         <PeriodSelector />
         <div className="top-bar-actions" style={{ display: "flex", alignItems: "center", gap: "8px" }}>
           <button

@@ -407,8 +407,11 @@ export const ActivityDrawer: React.FC = () => {
   };
 
   const handleSelectTab = (tab: string) => {
+    if (!tab || tab === activeTab) return;
     setActiveTab(tab);
     switchActivityTab(tab);
+    const content = drawerRef.current?.querySelector(".drawer-content");
+    if (content) content.scrollTop = 0;
   };
 
   const handleFormInput = (e: React.FormEvent) => {
@@ -440,11 +443,11 @@ export const ActivityDrawer: React.FC = () => {
       >
         {/* Header */}
         <div className="drawer-header" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", width: "100%" }}>
-          <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+          <div className="activity-drawer-heading" style={{ display: "flex", alignItems: "center", gap: "8px" }}>
             <h2 id="activity-drawer-title" className="drawer-title">
               {titleText}
             </h2>
-            <span id="auto-save-status" className="auto-save-status">
+            <span id="auto-save-status" className="auto-save-status" role="status" aria-live="polite">
               <svg className="auto-save-spinner" viewBox="0 0 24 24" style={{ display: "none" }}>
                 <path d="M12 4V2C6.48 2 2 6.48 2 12h2c0-4.41 3.59-8 8-8z" />
               </svg>
@@ -464,11 +467,27 @@ export const ActivityDrawer: React.FC = () => {
         <div id="activity-state-bar" className="activity-state-bar" />
 
         {/* Navigation Tabs */}
-        <label className="mobile-activity-section">Section de l’activité
-          <select className="select-input" value={activeTab} onChange={e => handleSelectTab(e.target.value)}>
-            {Object.entries({ form: "Formulaire", submission: "Soumission", planning: "Planification", billing: "Facturation", "supporting-docs": "Pièces justificatives", history: "Historique", notes: "Notes" }).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-          </select>
-        </label>
+        <nav className="activity-mobile-navigation" aria-label="Sections de l’activité">
+          <div className="activity-mobile-primary">
+            {Object.entries({ submission: "Soumission", planning: "Planification", billing: "Facturation" }).map(([value, label]) => (
+              <button key={value} type="button" aria-pressed={activeTab === value}
+                aria-controls={`activity-tab-panel-${value}`} onClick={() => handleSelectTab(value)}>
+                {label}
+              </button>
+            ))}
+          </div>
+          <label className="activity-mobile-secondary">
+            <span className="sr-only">Documents et suivi</span>
+            <select className="select-input" value={["form", "supporting-docs", "history", "notes"].includes(activeTab) ? activeTab : ""}
+              onChange={e => handleSelectTab(e.target.value)}>
+              <option value="" disabled>Documents et suivi</option>
+              <option value="form">Formulaire de réservation</option>
+              <option value="supporting-docs">Pièces justificatives</option>
+              <option value="history">Historique</option>
+              <option value="notes">Notes</option>
+            </select>
+          </label>
+        </nav>
         <div className="activity-tabs">
           <button
             type="button"
@@ -718,7 +737,7 @@ export const ActivityDrawer: React.FC = () => {
                   <span id="planning-progress-label" style={{ fontSize: "0.85rem", color: "var(--text-muted)", whiteSpace: "nowrap" }} />
                 </div>
               </div>
-              <div style={{ display: "flex", gap: "8px", marginBottom: "16px" }}>
+              <div className="activity-planning-actions" style={{ display: "flex", gap: "8px", marginBottom: "16px" }}>
                 <button type="button" id="generate-planning-tasks-btn" className="btn btn-secondary">
                   Générer les tâches automatiquement
                 </button>
@@ -739,7 +758,7 @@ export const ActivityDrawer: React.FC = () => {
                       ?
                     </span>
                   </span>
-                  <div style={{ display: "flex", gap: "8px" }}>
+                  <div className="activity-billing-actions" style={{ display: "flex", gap: "8px" }}>
                     <button
                       type="button"
                       id="billing-undo-btn"

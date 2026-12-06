@@ -120,6 +120,37 @@ test("opening a fresh/blank activity leaves these fields empty rather than showi
   assert.equal((document.getElementById("form-activity-description") as HTMLTextAreaElement).value, "");
 });
 
+test("mobile sections preserve entered values and start each section at the top", async () => {
+  await openDrawer(baseActivity());
+  const nameInput = document.getElementById("form-activity-name") as HTMLInputElement;
+  fireEvent.change(nameInput, { target: { value: "Nom conservé entre les sections" } });
+  const content = document.querySelector(".drawer-content") as HTMLElement;
+  const navigation = document.querySelector(".activity-mobile-navigation")!;
+  const buttons = Array.from(navigation.querySelectorAll("button"));
+  for (const label of ["Planification", "Facturation", "Soumission"]) {
+    content.scrollTop = 400;
+    const button = buttons.find(b => b.textContent === label)!;
+    fireEvent.click(button);
+    assert.equal(button.getAttribute("aria-pressed"), "true");
+    assert.equal(content.scrollTop, 0);
+    assert.equal(document.querySelectorAll(".activity-tab-panel.active").length, 1);
+    assert.equal(nameInput.value, "Nom conservé entre les sections");
+  }
+  const more = navigation.querySelector("select")!;
+  for (const section of ["form", "supporting-docs", "history", "notes"]) {
+    content.scrollTop = 400;
+    fireEvent.change(more, { target: { value: section } });
+    assert.equal(document.querySelector(".activity-tab-panel.active")?.id, `activity-tab-panel-${section}`);
+    assert.equal(content.scrollTop, 0);
+    assert.equal(buttons.filter(b => b.getAttribute("aria-pressed") === "true").length, 0);
+  }
+  fireEvent.click(buttons[0]);
+  assert.equal(more.value, "");
+  assert.equal(nameInput.value, "Nom conservé entre les sections");
+  autoSaveActivityForm();
+  assert.equal(appState.activities[0].name, "Nom conservé entre les sections");
+});
+
 test("editing coba/name/attendees/description and autosaving persists the new values", async () => {
   await openDrawer(baseActivity());
 

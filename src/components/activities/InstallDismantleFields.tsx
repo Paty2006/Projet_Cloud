@@ -51,12 +51,13 @@ function DatePeriodField({
           <input
             type="text"
             id={dateId}
+            inputMode="numeric"
             className="form-input"
             placeholder="AAAA-MM-JJ"
             pattern="\d{4}-\d{2}-\d{2}"
             defaultValue={defaults.date}
           />
-          <button type="button" className="datepicker-trigger-btn" data-target={dateId} title="Sélectionner depuis le calendrier">
+          <button type="button" className="datepicker-trigger-btn" data-target={dateId} title="Sélectionner depuis le calendrier" aria-label={`Choisir la date de ${label.toLowerCase()}`}>
             <svg viewBox="0 0 24 24" style={{ width: 16, height: 16, fill: "currentColor" }}>
               <path d="M19 4h-1V2h-2v2H8V2H6v2H5c-1.11 0-1.99.9-1.99 2L3 20c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 16H5V9h14v11zM7 11h5v5H7z" />
             </svg>
@@ -68,6 +69,7 @@ function DatePeriodField({
           id={startTimeId}
           className="form-input datetime-row-time-input"
           title="Heure de début"
+          aria-label={`Heure de début de ${label.toLowerCase()}`}
           defaultValue={defaults.start_time}
         />
         <span style={{ alignSelf: "center", color: "var(--text-muted)" }}>à</span>
@@ -76,9 +78,10 @@ function DatePeriodField({
           id={endTimeId}
           className="form-input datetime-row-time-input"
           title="Heure de fin"
+          aria-label={`Heure de fin de ${label.toLowerCase()}`}
           defaultValue={defaults.end_time}
         />
-        <button type="button" className="view-calendar-btn" data-target={dateId} title="Consulter le calendrier à cette date">
+        <button type="button" className="view-calendar-btn" data-target={dateId} title="Consulter le calendrier à cette date" aria-label={`Consulter le calendrier de ${label.toLowerCase()}`}>
           <svg viewBox="0 0 24 24" style={{ width: 16, height: 16, fill: "currentColor" }}>
             <path d="M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z" />
           </svg>
