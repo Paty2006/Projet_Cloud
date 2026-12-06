@@ -3,7 +3,7 @@ import { saveDatabaseOrRollback, getActiveSalaryRate, getActiveSalaryOvertimeRat
 import { getSalaries, setSalaries, addSalary, replaceSalaryAt, removeSalaryById } from "../../state/settings-repository.ts";
 import { showToast, generateUid, newRateVersionRow, RateVersionRow } from "../../utils/utils.ts";
 import { requireNonEmpty } from "../../utils/validation.ts";
-import { DeleteIcon, Modal, RateVersionsEditor } from "./common.tsx";
+import { activateSettingsRow, DeleteIcon, Modal, RateVersionsEditor } from "./common.tsx";
 
 export function SalariesPanel({ active, openModal, bump }: { active: boolean; openModal: (id: string | null) => void; bump: () => void }) {
   const salaries: any[] = getSalaries() || [];
@@ -22,11 +22,7 @@ export function SalariesPanel({ active, openModal, bump }: { active: boolean; op
     <div id="panel-salaries" className={`settings-panel${active ? " active" : ""}`}>
       <div className="settings-panel-header">
         <h3 className="settings-panel-title">Gestion de la main-d'oeuvre</h3>
-        <button
-          className="btn btn-primary btn-secondary"
-          style={{ padding: "6px 12px", fontSize: "0.8rem" }}
-          onClick={() => openModal(null)}
-        >
+        <button className="btn btn-primary" style={{ padding: "6px 12px", fontSize: "0.8rem" }} onClick={() => openModal(null)}>
           + Ajouter un emploi
         </button>
       </div>
@@ -39,7 +35,14 @@ export function SalariesPanel({ active, openModal, bump }: { active: boolean; op
           const versionsCount = (sal.rate_versions || []).length;
           const versionsNote = versionsCount > 1 ? ` (${versionsCount} versions)` : "";
           return (
-            <div key={sal.id} className="settings-list-item" onClick={() => openModal(sal.id)}>
+            <div
+              key={sal.id}
+              className="settings-list-item"
+              role="button"
+              tabIndex={0}
+              onKeyDown={activateSettingsRow}
+              onClick={() => openModal(sal.id)}
+            >
               <div className="settings-list-item-info">
                 <span className="settings-list-item-code" style={{ fontFamily: "inherit" }}>
                   {sal.job}

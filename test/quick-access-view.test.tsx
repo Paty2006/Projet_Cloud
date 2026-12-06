@@ -15,7 +15,7 @@ test.after(() => dom.window.close());
 (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
 
 import { act } from "react";
-import { render, cleanup, fireEvent } from "@testing-library/react";
+import { render, cleanup, fireEvent, waitFor } from "@testing-library/react";
 import { setAppState, appState, formatDateStrLocal, recordActivityView } from "../src/state/state.ts";
 import { QuickAccess } from "../src/components/layout/QuickAccess.tsx";
 
@@ -145,11 +145,10 @@ test("clicking the pin button on a non-favorite item adds it to favorites", asyn
   assert.ok(pinBtn);
   await act(async () => {
     fireEvent.click(pinBtn);
-    await new Promise(r => setTimeout(r, 50));
   });
 
   assert.ok(appState.favorites.includes("A1"));
-  assert.ok(container.querySelector(".remove-quick-access-btn"));
+  await waitFor(() => assert.ok(container.querySelector(".remove-quick-access-btn")));
 });
 
 test("clicking the unpin (x) button removes it from favorites", () => {

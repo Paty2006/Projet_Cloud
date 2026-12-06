@@ -1,10 +1,17 @@
 import { useState, useEffect } from "react";
 import { saveDatabaseOrRollback } from "../../state/state.ts";
 import { getActivities } from "../../state/activities-repository.ts";
-import { getAccounts, setAccounts, removeAccountByCode, replaceAccountAt, addAccount, sortAccountsByCode } from "../../state/settings-repository.ts";
+import {
+  getAccounts,
+  setAccounts,
+  removeAccountByCode,
+  replaceAccountAt,
+  addAccount,
+  sortAccountsByCode
+} from "../../state/settings-repository.ts";
 import { showToast } from "../../utils/utils.ts";
 import { populateDropdowns } from "../../navigation.ts";
-import { DeleteIcon, Modal } from "./common.tsx";
+import { activateSettingsRow, DeleteIcon, Modal } from "./common.tsx";
 
 export function AccountsPanel({
   active,
@@ -38,17 +45,20 @@ export function AccountsPanel({
     <div id="panel-accounts" className={`settings-panel${active ? " active" : ""}`}>
       <div className="settings-panel-header">
         <h3 className="settings-panel-title">Comptes de Grand Livre (Postes budgétaires)</h3>
-        <button
-          className="btn btn-primary btn-secondary"
-          style={{ padding: "6px 12px", fontSize: "0.8rem" }}
-          onClick={() => openModal(null)}
-        >
+        <button className="btn btn-primary" style={{ padding: "6px 12px", fontSize: "0.8rem" }} onClick={() => openModal(null)}>
           + Ajouter un compte
         </button>
       </div>
       <div className="settings-list">
         {getAccounts().map(acc => (
-          <div key={acc.code} className="settings-list-item" onClick={() => openModal(acc.code)}>
+          <div
+            key={acc.code}
+            className="settings-list-item"
+            role="button"
+            tabIndex={0}
+            onKeyDown={activateSettingsRow}
+            onClick={() => openModal(acc.code)}
+          >
             <div className="settings-list-item-info">
               <span className="settings-list-item-code">{acc.code}</span>
               <span className="settings-list-item-desc">{acc.description}</span>
@@ -175,11 +185,7 @@ export function AccountModal({ code, onClose, bump }: { code: string | null | un
       </div>
       <div className="form-group">
         <label style={{ display: "flex", alignItems: "center", gap: 8 }}>
-          <input
-            type="checkbox"
-            checked={excludedFromReconciliation}
-            onChange={e => setExcludedFromReconciliation(e.target.checked)}
-          />
+          <input type="checkbox" checked={excludedFromReconciliation} onChange={e => setExcludedFromReconciliation(e.target.checked)} />
           Ignorer ce compte lors du rapprochement GL
         </label>
       </div>

@@ -1,3 +1,4 @@
+import { labelRowFields } from "../row-labels.ts";
 /**
  * reservations/staff-rows.ts - "Personnel requis" rows in a reservation card: the salary-type
  * select, hours/overtime, custom rate override, and subtotal pricing. Split out of subrows.ts
@@ -181,7 +182,7 @@ export function addStaffRow(
           <svg viewBox="0 0 24 24" style="width: 14px; height: 14px;"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg>
         </button>
       </div>
-      <div class="staff-custom-fields" style="display: ${useCustomRate ? "grid" : "none"}; grid-template-columns: 1fr 1fr; gap: 12px; padding: 10px 12px; margin-top: 4px; background: rgba(255, 255, 255, 0.02); border-left: 3px solid var(--primary); border-radius: 0 4px 4px 0;">
+      <div class="staff-custom-fields" style="display: ${useCustomRate ? "grid" : "none"}; grid-template-columns: 1fr 1fr; gap: 12px;">
         <div class="form-group" style="margin-bottom: 0;">
           <label style="font-size: 0.72rem; color: var(--text-muted); text-transform: uppercase; margin-bottom: 4px; display: block;">Taux régulier personnalisé ($/h)</label>
           <input type="number" class="form-input staff-custom-rate-input" min="0" step="0.01" value="${customRate > 0 ? customRate : ""}" placeholder="0,00" style="padding: 6px 10px; font-size: 0.8rem;">
@@ -197,6 +198,7 @@ export function addStaffRow(
 
   const wrapper = el(wrapperId);
   const row = el(rowId);
+  labelRowFields(row, {".staff-salary-select": "Emploi", ".staff-date-input": "Date", ".staff-start-time-input": "Heure de début", ".staff-end-time-input": "Heure de fin", ".staff-hours-input": "Heures", ".staff-salary-rate-display": "Taux horaire", ".staff-subtotal-display": "Sous-total"});
   const customFields = wrapper.querySelector<HTMLElement>(".staff-custom-fields")!;
   const useCustomRateCheckbox = row.querySelector<HTMLInputElement>(".staff-use-custom-rate")!;
 

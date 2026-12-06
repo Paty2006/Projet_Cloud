@@ -1,3 +1,4 @@
+import { resetPageScroll } from "./layout/page-scroll.ts";
 /**
  * reconciliation-view.tsx - Reconciliation ("Rapprochement GL") view: file drop zone, column
  * mapping modal, results table (tabs/pagination/manual review/fuzzy-match suggestions), and the
@@ -13,7 +14,7 @@
  * - main.ts's DOMContentLoaded bootstrap calls initReconciliationHandlers() once.
  * - src/navigation.ts's renderView() calls renderReconciliation() on every switch to the "validation" tab.
  */
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { saveDatabaseOrRollback } from "../state/state.ts";
 import { getActivityById } from "../state/activities-repository.ts";
 import { showToast, showLoadingOverlay, hideLoadingOverlay } from "../utils/utils.ts";
@@ -29,6 +30,11 @@ import { LedgerMappingModal, ReconDetailModal, ExportOptionsModal, type MappingK
 import { ReconciliationRow } from "./reconciliation/ReconciliationRow.tsx";
 
 export function ReconciliationView() {
+  const panelRef = useRef<HTMLDivElement>(null);
+  const resetScroll = () => {
+    const view = panelRef.current?.closest(".view-container");
+    resetPageScroll(view);
+  };
   const [, setVersion] = useState(0);
   const bump = () => setVersion(v => v + 1);
 
@@ -50,9 +56,9 @@ export function ReconciliationView() {
   const [showExportModal, setShowExportModal] = useState(false);
   const [showHelp, setShowHelp] = useState(() => {
     try {
-      return localStorage.getItem("outil_marie_recon_show_help") !== "false";
+      return localStorage.getItem("outil_marie_recon_show_help") === "true";
     } catch {
-      return true;
+      return false;
     }
   });
 
@@ -263,11 +269,11 @@ export function ReconciliationView() {
       {!reconciliationState.imported && <DropZone onFile={handleLedgerFile} />}
 
       {reconciliationState.imported && (
-        <div id="reconciliation-panel" className="reconciliation-grid">
+        <div id="reconciliation-panel" className="reconciliation-grid" ref={panelRef}>
           {showHelp && (
             <div className="reconcile-help-banner">
               <div className="reconcile-help-header">
-                <span className="reconcile-help-title">💡 Guide du Rapprochement Comptable</span>
+                <span className="reconcile-help-title">Comprendre le rapprochement</span>
                 <button
                   className="btn-icon"
                   onClick={toggleHelp}
@@ -317,62 +323,48 @@ export function ReconciliationView() {
               </div>
             </div>
           )}
-          <div className="reconcile-summary-bar">
-            <div className="summary-box" style={{ borderLeft: "4px solid var(--success)" }}>
-              <div className="summary-box-val text-success">{valid}</div>
-              <div className="summary-box-lbl">Validés</div>
-            </div>
-            <div className="summary-box" style={{ borderLeft: "4px solid var(--danger)" }}>
-              <div className="summary-box-val text-danger">{diff}</div>
-              <div className="summary-box-lbl">Écarts Montant</div>
-            </div>
-            <div className="summary-box" style={{ borderLeft: "4px solid var(--warning)" }}>
-              <div className="summary-box-val text-warning">{unlogged}</div>
-              <div className="summary-box-lbl">Non dans le GL</div>
-            </div>
-            <div className="summary-box" style={{ borderLeft: "4px solid var(--info)" }}>
-              <div className="summary-box-val text-info">{unentered}</div>
-              <div className="summary-box-lbl">Non saisis (GL seul)</div>
-            </div>
-          </div>
-
           <div className="table-card">
             <div className="table-toolbar">
               <div className="reconcile-tabs">
                 <button
                   className={`reconcile-tab${reconciliationState.filter === "all" ? " active" : ""}`}
+                  aria-pressed={reconciliationState.filter === "all"}
                   onClick={() => setFilter("all")}
                 >
                   Tous ({results.length})
                 </button>
                 <button
                   className={`reconcile-tab text-success${reconciliationState.filter === "valid" ? " active" : ""}`}
+                  aria-pressed={reconciliationState.filter === "valid"}
                   onClick={() => setFilter("valid")}
                 >
                   Validés ({valid})
                 </button>
                 <button
                   className={`reconcile-tab text-danger${reconciliationState.filter === "diff" ? " active" : ""}`}
+                  aria-pressed={reconciliationState.filter === "diff"}
                   onClick={() => setFilter("diff")}
                 >
                   Écarts ({diff})
                 </button>
                 <button
                   className={`reconcile-tab text-warning${reconciliationState.filter === "unlogged" ? " active" : ""}`}
+                  aria-pressed={reconciliationState.filter === "unlogged"}
                   onClick={() => setFilter("unlogged")}
                 >
                   Non dans GL ({unlogged})
                 </button>
                 <button
                   className={`reconcile-tab text-info${reconciliationState.filter === "unentered" ? " active" : ""}`}
+                  aria-pressed={reconciliationState.filter === "unentered"}
                   onClick={() => setFilter("unentered")}
                 >
                   Non saisis ({unentered})
                 </button>
               </div>
               <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
-                <button className="btn btn-secondary" onClick={toggleHelp}>
-                  {showHelp ? "Masquer l'aide" : "Afficher l'aide (?) "}
+                <button className="btn btn-secondary" onClick={toggleHelp} aria-expanded={showHelp}>
+                  {showHelp ? "Masquer l'aide" : "Afficher l'aide"}
                 </button>
                 <button className="btn btn-secondary" onClick={() => setShowExportModal(true)}>
                   Exporter le rapprochement
@@ -384,7 +376,7 @@ export function ReconciliationView() {
             </div>
 
             <div className="table-responsive">
-              <table>
+              <table className="mobile-card-table recon-mobile-table">
                 <thead>
                   <tr>
                     <th>
@@ -436,11 +428,13 @@ export function ReconciliationView() {
                 onPageChange={p => {
                   reconciliationState.page = p;
                   bump();
+                  resetScroll();
                 }}
                 onPageSizeChange={s => {
                   reconciliationState.pageSize = s;
                   reconciliationState.page = 1;
                   bump();
+                  resetScroll();
                 }}
               />
             )}

@@ -1,5 +1,5 @@
 import type React from "react";
-import { getActivityReferences, getReservationRoomAbbreviation, formatCurrency, calculateDaysCount } from "../../utils/utils.ts";
+import { getActivityReferences, formatCurrency, calculateDaysCount } from "../../utils/utils.ts";
 import { parseLocalDateStr } from "../../state/date-helpers.ts";
 import { reconciliationState } from "../../services/reconciliation.ts";
 import { TECHNICAL_DIRECTOR_SALARY_ID } from "../../activities-dom/reservations/subrows.ts";
@@ -14,12 +14,14 @@ import { getActivityStateLabel, getActivityStateBadgeClass, getPlanningProgress,
  */
 export function ActivityRow({
   act,
+  showDetails = false,
   isSelected,
   onOpen,
   onContextMenu,
   onToggleSelect
 }: {
   act: Activity;
+  showDetails?: boolean;
   isSelected: boolean;
   onOpen: (id: string) => void;
   onContextMenu: (e: React.MouseEvent, id: string) => void;
@@ -34,7 +36,7 @@ export function ActivityRow({
     if (act.date_start && act.date_end) {
       if (act.date_start === act.date_end) {
         datesText = parseLocalDateStr(act.date_start).toLocaleDateString("fr-CA", {
-          weekday: "short",
+          year: "numeric",
           month: "short",
           day: "numeric"
         });
@@ -137,22 +139,26 @@ export function ActivityRow({
       <td className="col-dates" data-label="Dates">
         {datesText}
       </td>
-      <td className="font-mono col-coba" data-label="COBA">
+      <td hidden={!showDetails} className="font-mono col-coba" data-label="COBA">
         {isFilled && act.coba ? act.coba : "-"}
       </td>
       <td className="col-name">
-        <span className="bold">{isFilled ? act.name : "Vierge"}</span> {statusBadge}
+        <button type="button" className="activity-open" onClick={e => { e.stopPropagation(); onOpen(act.id); }}>
+          {isFilled ? act.name : "Vierge"}
+        </button>
+        {act.responsable && <span className="activity-organizer">{act.responsable}</span>}
+        {statusBadge}
       </td>
       <td className="col-rooms" data-label="Salle(s)">
-        {isFilled ? (act.reservations || []).map(getReservationRoomAbbreviation).join(", ") : "-"}
+        {isFilled ? [...new Set((act.reservations || []).map(r => r.room_name))].join(", ") : "-"}
       </td>
-      <td className="col-bar" data-label="Bar">
+      <td hidden={!showDetails} className="col-bar" data-label="Bar">
         {isFilled ? (hasBarService ? "Oui" : "") : "-"}
       </td>
-      <td className="col-hostess" data-label="Hôtesses">
+      <td hidden={!showDetails} className="col-hostess" data-label="Hôtesses">
         {isFilled ? (totalHostesses > 0 ? totalHostesses : "") : "-"}
       </td>
-      <td className="col-tech" data-label="Dir. technique">
+      <td hidden={!showDetails} className="col-tech" data-label="Dir. technique">
         {isFilled ? (hasTechnicalDirector ? "Oui" : "") : "-"}
       </td>
       <td className="font-mono col-ref" data-label="Référence">

@@ -1,10 +1,18 @@
 import { useState, useEffect } from "react";
 import { saveDatabaseOrRollback, getFlattenedRoomTarifs } from "../../state/state.ts";
 import { getActivities } from "../../state/activities-repository.ts";
-import { getRooms, getRoomByName, setRooms, addRoom, replaceRoomAt, removeRoomByName, getSalaries } from "../../state/settings-repository.ts";
+import {
+  getRooms,
+  getRoomByName,
+  setRooms,
+  addRoom,
+  replaceRoomAt,
+  removeRoomByName,
+  getSalaries
+} from "../../state/settings-repository.ts";
 import { generateUid, formatCurrency, getRoomColor, FALLBACK_ROOM_COLORS, showToast } from "../../utils/utils.ts";
 import { populateDropdowns } from "../../navigation.ts";
-import { DeleteIcon, Modal } from "./common.tsx";
+import { activateSettingsRow, DeleteIcon, Modal } from "./common.tsx";
 import { PricingGridEditor, type PricingGrid } from "./pricing-grid-editor.tsx";
 import {
   LinkedRoomsSection,
@@ -40,49 +48,50 @@ export function RoomsPanel({ active, openModal, bump }: { active: boolean; openM
     <div id="panel-rooms" className={`settings-panel${active ? " active" : ""}`}>
       <div className="settings-panel-header">
         <h3 className="settings-panel-title">Gestion des Salles</h3>
-        <button
-          className="btn btn-primary btn-secondary"
-          style={{ padding: "6px 12px", fontSize: "0.8rem" }}
-          onClick={() => openModal(null)}
-        >
+        <button className="btn btn-primary" style={{ padding: "6px 12px", fontSize: "0.8rem" }} onClick={() => openModal(null)}>
           + Ajouter une salle
         </button>
       </div>
       <div className="settings-list">
-        {getRooms().map(
-          (r: { name: string; abbreviation?: string; pricing_grids?: unknown[]; rate_type?: string; setup_fee?: number }) => {
-            const tarifs = getFlattenedRoomTarifs(r, "");
-            const unit = r.rate_type === "hourly" ? "h" : "jour";
-            const setupDesc = r.setup_fee ? ` · Montage/démontage: ${formatCurrency(r.setup_fee)}` : "";
-            const tarifsDesc = tarifs.length
-              ? tarifs
-                  .map((t: { description: string; amount: number }) => `${t.description}: ${formatCurrency(t.amount)}/${unit}`)
-                  .join(" · ") + setupDesc
-              : "Aucun tarif défini" + setupDesc;
-            const versionCount = (r.pricing_grids || []).length;
-            const versionNote = versionCount > 1 ? ` (${versionCount} versions)` : "";
-            return (
-              <div key={r.name} className="settings-list-item" onClick={() => openModal(r.name)}>
-                <div className="settings-list-item-info">
-                  <span className="room-color-swatch" style={{ backgroundColor: getRoomColor(r.name) }} title="Couleur de la salle" />
-                  <span className="settings-list-item-code">
-                    {r.name}
-                    {r.abbreviation ? ` (${r.abbreviation})` : ""}
-                  </span>
-                  <span className="settings-list-item-desc">
-                    {tarifsDesc}
-                    {versionNote}
-                  </span>
-                </div>
-                <div className="flex gap-2" onClick={e => e.stopPropagation()}>
-                  <button className="btn-icon" title="Supprimer" style={{ color: "var(--danger)" }} onClick={() => deleteRoom(r.name)}>
-                    <DeleteIcon />
-                  </button>
-                </div>
+        {getRooms().map((r: { name: string; abbreviation?: string; pricing_grids?: unknown[]; rate_type?: string; setup_fee?: number }) => {
+          const tarifs = getFlattenedRoomTarifs(r, "");
+          const unit = r.rate_type === "hourly" ? "h" : "jour";
+          const setupDesc = r.setup_fee ? ` · Montage/démontage: ${formatCurrency(r.setup_fee)}` : "";
+          const tarifsDesc = tarifs.length
+            ? tarifs
+                .map((t: { description: string; amount: number }) => `${t.description}: ${formatCurrency(t.amount)}/${unit}`)
+                .join(" · ") + setupDesc
+            : "Aucun tarif défini" + setupDesc;
+          const versionCount = (r.pricing_grids || []).length;
+          const versionNote = versionCount > 1 ? ` (${versionCount} versions)` : "";
+          return (
+            <div
+              key={r.name}
+              className="settings-list-item"
+              role="button"
+              tabIndex={0}
+              onKeyDown={activateSettingsRow}
+              onClick={() => openModal(r.name)}
+            >
+              <div className="settings-list-item-info">
+                <span className="room-color-swatch" style={{ backgroundColor: getRoomColor(r.name) }} title="Couleur de la salle" />
+                <span className="settings-list-item-code">
+                  {r.name}
+                  {r.abbreviation ? ` (${r.abbreviation})` : ""}
+                </span>
+                <span className="settings-list-item-desc">
+                  {tarifsDesc}
+                  {versionNote}
+                </span>
               </div>
-            );
-          }
-        )}
+              <div className="flex gap-2" onClick={e => e.stopPropagation()}>
+                <button className="btn-icon" title="Supprimer" style={{ color: "var(--danger)" }} onClick={() => deleteRoom(r.name)}>
+                  <DeleteIcon />
+                </button>
+              </div>
+            </div>
+          );
+        })}
       </div>
     </div>
   );

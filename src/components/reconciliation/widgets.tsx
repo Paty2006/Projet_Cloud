@@ -37,6 +37,15 @@ export function DropZone({ onFile }: { onFile: (file: File) => void }) {
     <div
       id="drop-zone"
       className={`drop-zone${dragOver ? " dragover" : ""}`}
+      role="button"
+      tabIndex={0}
+      aria-label="Importer un fichier Grand Livre Excel"
+      onKeyDown={e => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          inputRef.current?.click();
+        }
+      }}
       onClick={() => inputRef.current?.click()}
       onDragOver={e => {
         e.preventDefault();

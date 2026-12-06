@@ -1,0 +1,40 @@
+// One native scroll area for the entire right column, including the header.
+// Dialogs retain their own viewport and the mobile layout is unchanged.
+@media screen and (min-width: 901px) {
+  .main-content {
+    overflow-y: auto;
+    overflow-x: hidden;
+    scrollbar-gutter: stable;
+  }
+  .top-bar {
+    position: static;
+    flex: 0 0 auto;
+  }
+  .view-container,
+  .view-container:has(> .table-card) {
+    flex: 1 0 auto;
+    overflow: visible;
+    min-width: 0;
+  }
+  .view-container :is(.table-toolbar, th, .pagination-bar, .dashboard-navigation, .section-navigation, .settings-tabs) {
+    position: static;
+  }
+  .view-container :is(.table-card, .table-responsive, .dashboard-staff-activities) {
+    flex: none;
+    max-height: none;
+  }
+  .view-container .table-card .table-responsive,
+  .view-container .table-responsive,
+  .dashboard-staff-activities {
+    overflow: auto;
+  }
+  .table-card.activities-list.has-detail-columns { min-width: 0; }
+  .view-container .bulk-actions-bar {
+    position: relative;
+    inset: auto;
+    transform: none;
+    flex: none;
+    margin-top: 12px;
+    width: 100%;
+  }
+}

@@ -125,6 +125,7 @@ export const AccountReportView: React.FC<AccountReportViewProps> = ({ onSelectVi
 
   const handlePageChange = (accountCode: string, newPage: number) => {
     setPages(prev => ({ ...prev, [accountCode]: newPage }));
+    document.getElementById(`account-card-${accountCode}`)?.scrollIntoView({ block: "start" });
   };
 
   const handleOpenActivity = (id: string) => {
@@ -133,10 +134,9 @@ export const AccountReportView: React.FC<AccountReportViewProps> = ({ onSelectVi
   };
 
   return (
-    <div className="view-content" style={{ padding: "20px 0" }}>
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "20px" }}>
+    <div className="view-content account-report-page">
+      <div className="page-toolbar">
         <div>
-          <h2 style={{ margin: 0 }}>Grand Livre local</h2>
           <p style={{ margin: "4px 0 0", color: "var(--text-muted)", fontSize: "0.88rem" }}>
             Ventilation des montants par poste comptable pour la période sélectionnée.
           </p>
@@ -148,13 +148,13 @@ export const AccountReportView: React.FC<AccountReportViewProps> = ({ onSelectVi
           </label>
           <select
             id="filter-report-account"
-            className="form-control"
+            className="select-input"
             value={selectedAccountFilter}
             onChange={e => setSelectedAccountFilter(e.target.value)}
             style={{ minWidth: "220px" }}
           >
             <option value="">Tous les comptes</option>
-            {accounts.map(acc => (
+            {[...accounts, ...orphanAccounts].map(acc => (
               <option key={acc.code} value={acc.code}>
                 {acc.code} ({acc.description})
               </option>
@@ -163,6 +163,12 @@ export const AccountReportView: React.FC<AccountReportViewProps> = ({ onSelectVi
         </div>
       </div>
 
+      <div className="mobile-report-sort">
+        <label htmlFor="report-mobile-sort">Trier les écritures</label>
+        <div><select id="report-mobile-sort" className="select-input" value={sortKey} onChange={e => setSortKey(e.target.value)}>
+          {Object.entries({ id: "Identifiant", name: "Activité", date_start: "Date", department: "Département", reference: "Référence", amount: "Montant" }).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+        </select><button type="button" className="btn btn-secondary" onClick={() => setSortOrder(sortOrder === "asc" ? "desc" : "asc")} aria-label="Inverser l’ordre de tri">{sortOrder === "asc" ? "Croissant" : "Décroissant"}</button></div>
+      </div>
       {accountsToRender.length === 0 ? (
         <div
           style={{
@@ -176,7 +182,8 @@ export const AccountReportView: React.FC<AccountReportViewProps> = ({ onSelectVi
         >
           <h3>Aucune écriture comptable saisie</h3>
           <p style={{ marginTop: "8px", fontSize: "0.9rem" }}>
-            Veuillez saisir des activités et ventiler des montants dans l'onglet <strong>Activités</strong> pour générer les fiches de compte.
+            Veuillez saisir des activités et ventiler des montants dans l'onglet <strong>Activités</strong> pour générer les fiches de
+            compte.
           </p>
         </div>
       ) : (
@@ -232,47 +239,62 @@ export const AccountReportView: React.FC<AccountReportViewProps> = ({ onSelectVi
           const pageEntries = sortedEntries.slice(startIdx, startIdx + pageSize);
 
           return (
-            <div
+            <details
               key={acc.code}
-              className="card"
-              style={{ marginBottom: "24px", padding: "20px", border: "1px solid var(--border-color)", borderRadius: "var(--radius-md)" }}
+              id={`account-card-${acc.code}`}
+              className="card account-report-card"
+
+              open={acc.code === accountsToRender[0]?.code}
             >
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "16px" }}>
+              <summary className="account-report-summary">
                 <div>
                   <h3 style={{ margin: 0, display: "flex", alignItems: "center", gap: "10px" }}>
-                    <span className="badge badge-info font-mono" style={{ fontSize: "1rem" }}>
+                    <span className="account-report-code">
                       {acc.code}
                     </span>
                     <span>{acc.description}</span>
                   </h3>
                 </div>
-                <div style={{ fontSize: "1.1rem", fontWeight: 700, color: "var(--primary)" }}>
-                  Total : {formatCurrency(totalAcc)}
-                </div>
-              </div>
+                <div style={{ fontSize: "1.1rem", fontWeight: 700, color: "var(--primary)" }}>Total : {formatCurrency(totalAcc)}</div>
+              </summary>
 
               <div className="table-responsive">
-                <table className="table">
+                <table className="table mobile-card-table">
                   <thead>
                     <tr>
-                      <th onClick={() => handleSortClick("id")} style={{ cursor: "pointer" }}>
-                        # ID {sortKey === "id" && (sortOrder === "asc" ? "▲" : "▼")}
+                      <th aria-sort={sortKey === "id" ? (sortOrder === "asc" ? "ascending" : "descending") : "none"}>
+                        <button type="button" className="table-sort-btn" onClick={() => handleSortClick("id")}>
+                          # ID {sortKey === "id" && (sortOrder === "asc" ? "▲" : "▼")}
+                        </button>
                       </th>
-                      <th onClick={() => handleSortClick("name")} style={{ cursor: "pointer" }}>
-                        Activité {sortKey === "name" && (sortOrder === "asc" ? "▲" : "▼")}
+                      <th aria-sort={sortKey === "name" ? (sortOrder === "asc" ? "ascending" : "descending") : "none"}>
+                        <button type="button" className="table-sort-btn" onClick={() => handleSortClick("name")}>
+                          Activité {sortKey === "name" && (sortOrder === "asc" ? "▲" : "▼")}
+                        </button>
                       </th>
-                      <th onClick={() => handleSortClick("date_start")} style={{ cursor: "pointer" }}>
-                        Dates {sortKey === "date_start" && (sortOrder === "asc" ? "▲" : "▼")}
+                      <th aria-sort={sortKey === "date_start" ? (sortOrder === "asc" ? "ascending" : "descending") : "none"}>
+                        <button type="button" className="table-sort-btn" onClick={() => handleSortClick("date_start")}>
+                          Dates {sortKey === "date_start" && (sortOrder === "asc" ? "▲" : "▼")}
+                        </button>
                       </th>
-                      <th onClick={() => handleSortClick("department")} style={{ cursor: "pointer" }}>
-                        Département {sortKey === "department" && (sortOrder === "asc" ? "▲" : "▼")}
+                      <th aria-sort={sortKey === "department" ? (sortOrder === "asc" ? "ascending" : "descending") : "none"}>
+                        <button type="button" className="table-sort-btn" onClick={() => handleSortClick("department")}>
+                          Département {sortKey === "department" && (sortOrder === "asc" ? "▲" : "▼")}
+                        </button>
                       </th>
-                      <th onClick={() => handleSortClick("reference")} style={{ cursor: "pointer" }}>
-                        Référence / Reçu {sortKey === "reference" && (sortOrder === "asc" ? "▲" : "▼")}
+                      <th aria-sort={sortKey === "reference" ? (sortOrder === "asc" ? "ascending" : "descending") : "none"}>
+                        <button type="button" className="table-sort-btn" onClick={() => handleSortClick("reference")}>
+                          Référence / Reçu {sortKey === "reference" && (sortOrder === "asc" ? "▲" : "▼")}
+                        </button>
                       </th>
                       <th>Détails</th>
-                      <th onClick={() => handleSortClick("amount")} style={{ cursor: "pointer", textAlign: "right" }}>
-                        Montant {sortKey === "amount" && (sortOrder === "asc" ? "▲" : "▼")}
+                      <th
+                        aria-sort={sortKey === "amount" ? (sortOrder === "asc" ? "ascending" : "descending") : "none"}
+                        style={{ textAlign: "right" }}
+                      >
+                        <button type="button" className="table-sort-btn" onClick={() => handleSortClick("amount")}>
+                          Montant {sortKey === "amount" && (sortOrder === "asc" ? "▲" : "▼")}
+                        </button>
                       </th>
                     </tr>
                   </thead>
@@ -299,22 +321,29 @@ export const AccountReportView: React.FC<AccountReportViewProps> = ({ onSelectVi
 
                         return (
                           <tr key={idx}>
-                            <td className="font-mono bold">{act.id}</td>
-                            <td>
+                            <td data-label="Identifiant" className="font-mono bold">{act.id}</td>
+                            <td data-label="Activité">
                               <button
                                 type="button"
                                 className="btn-link"
                                 onClick={() => handleOpenActivity(act.id)}
-                                style={{ background: "none", border: "none", color: "var(--primary)", cursor: "pointer", padding: 0, textDecoration: "underline" }}
+                                style={{
+                                  background: "none",
+                                  border: "none",
+                                  color: "var(--primary)",
+                                  cursor: "pointer",
+                                  padding: 0,
+                                  textDecoration: "underline"
+                                }}
                               >
                                 {act.name}
                               </button>
                             </td>
-                            <td>{datesText}</td>
-                            <td>{act.department || "-"}</td>
-                            <td className="font-mono">{e.reference || "-"}</td>
-                            <td style={{ fontSize: "0.85rem", color: "var(--text-muted)" }}>{e.details || "-"}</td>
-                            <td className="text-right bold">{formatCurrency(e.amount)}</td>
+                            <td data-label="Dates">{datesText}</td>
+                            <td data-label="Département">{act.department || "-"}</td>
+                            <td data-label="Référence" className="font-mono">{e.reference || "-"}</td>
+                            <td data-label="Détails" style={{ fontSize: "0.85rem", color: "var(--text-muted)" }}>{e.details || "-"}</td>
+                            <td data-label="Montant" className="text-right bold">{formatCurrency(e.amount)}</td>
                           </tr>
                         );
                       })
@@ -324,7 +353,7 @@ export const AccountReportView: React.FC<AccountReportViewProps> = ({ onSelectVi
               </div>
 
               {totalPages > 1 && (
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: "16px" }}>
+                <div className="account-report-pagination" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: "16px" }}>
                   <span style={{ fontSize: "0.85rem", color: "var(--text-muted)" }}>
                     Affichage {startIdx + 1} à {Math.min(startIdx + pageSize, sortedEntries.length)} sur {sortedEntries.length} écritures
                   </span>
@@ -351,7 +380,7 @@ export const AccountReportView: React.FC<AccountReportViewProps> = ({ onSelectVi
                   </div>
                 </div>
               )}
-            </div>
+            </details>
           );
         })
       )}

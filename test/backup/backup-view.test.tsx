@@ -15,7 +15,7 @@ test.after(() => dom.window.close());
 (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
 
 import { act } from "react";
-import { render, cleanup } from "@testing-library/react";
+import { render, cleanup, fireEvent } from "@testing-library/react";
 import { setAppState, appState, notifyAppStateChange } from "../../src/state/state.ts";
 import { getSafetyBackupsFromDb } from "../../src/state/db.ts";
 import { BackupView } from "../../src/components/backup/BackupView.tsx";
@@ -60,6 +60,20 @@ test.beforeEach(() => {
 });
 
 test.afterEach(() => cleanup());
+
+test("backup navigation separates routine exports, restoration and maintenance", async () => {
+  setAppState(baseState());
+  const { getByRole, queryByRole } = render(<BackupView />);
+  await act(async () => {});
+  assert.ok(getByRole("button", { name: /Sauvegarder la base/ }));
+  assert.equal(queryByRole("button", { name: /Choisir une sauvegarde/ }), null);
+  assert.equal(queryByRole("button", { name: /Réinitialiser la base/ }), null);
+  fireEvent.click(getByRole("button", { name: "Restaurer" }));
+  assert.ok(getByRole("button", { name: /Choisir une sauvegarde/ }));
+  assert.equal(queryByRole("button", { name: /Sauvegarder la base/ }), null);
+  fireEvent.click(getByRole("button", { name: "Maintenance" }));
+  assert.ok(getByRole("button", { name: /Réinitialiser la base/ }));
+});
 
 test("status badge shows 'Non sauvegardé' with no backup yet, and 'À jour' right after one", async () => {
   setAppState(baseState({ settings: { ...baseState().settings, last_backup_date: "" } }));

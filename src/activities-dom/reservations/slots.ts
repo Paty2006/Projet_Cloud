@@ -1,3 +1,4 @@
+import { labelRowFields } from "../row-labels.ts";
 /**
  * reservations/slots.ts - Time slot rows within a reservation card: single-row add/collect
  * helpers plus the "plage de jours" (date range) generator that bulk-adds slots by weekday.
@@ -33,6 +34,7 @@ function addSlotRow(container: HTMLElement, date = "", startTime = "", endTime =
   `
   );
   const row = el(rowId);
+  labelRowFields(row, {".slot-start-time-input": "Heure de début", ".slot-end-time-input": "Heure de fin", ".slot-details-input": "Détails"});
   const slotDateInput = row.querySelector<HTMLInputElement>(".slot-date-input")!;
   maskDateInput(slotDateInput);
   slotDateInput.addEventListener("input", () => validateDateFieldFiscalYear(slotDateInput));

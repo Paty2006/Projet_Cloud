@@ -11,6 +11,7 @@ export interface ActivitiesUIState {
   page: number;
   pageSize: number;
   draftActivityId: string | null;
+  remoteConflictActivityId: string | null;
   openedActivitySnapshot: Activity | null;
   selectedIds: Set<string>;
   undoStack: Activity[];
@@ -25,6 +26,7 @@ export const activitiesState: ActivitiesUIState = {
   pageSize: 10,
   draftActivityId: null,
   openedActivitySnapshot: null,
+  remoteConflictActivityId: null,
   selectedIds: new Set<string>(),
   undoStack: [],
   redoStack: [],

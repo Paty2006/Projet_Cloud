@@ -93,6 +93,7 @@ function openActivityDrawer(id: string, calendarReturn: any = null, initialTab: 
 
   clearTimeout(activityUndoSnapshotTimer ?? undefined);
   activitiesState.openedActivitySnapshot = JSON.parse(JSON.stringify(act));
+      activitiesState.remoteConflictActivityId = null;
   activitiesState.undoStack = [JSON.parse(JSON.stringify(act))];
   activitiesState.redoStack = [];
   updateBillingUndoRedoButtons();
@@ -163,6 +164,7 @@ function closeActivityDrawer() {
   }
   clearTimeout(activityUndoSnapshotTimer ?? undefined);
   activitiesState.openedActivitySnapshot = null;
+      activitiesState.remoteConflictActivityId = null;
   activitiesState.undoStack = [];
   activitiesState.redoStack = [];
   clearDrawerUiState();

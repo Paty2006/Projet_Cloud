@@ -57,7 +57,16 @@ export function initActivityModeToggle() {
 export function switchActivityTab(tabName: string) {
   document.querySelectorAll(".activity-tab-btn").forEach(btn => {
     btn.classList.toggle("active", btn.getAttribute("data-activity-tab") === tabName);
+    btn.setAttribute("aria-pressed", String(btn.getAttribute("data-activity-tab") === tabName));
   });
+  const activeTab = document.querySelector<HTMLElement>(".activity-tab-btn.active");
+  const tabs = activeTab?.parentElement;
+  if (activeTab && tabs && tabs.scrollWidth > tabs.clientWidth) {
+    const tabBounds = activeTab.getBoundingClientRect();
+    const bounds = tabs.getBoundingClientRect();
+    if (tabBounds.left < bounds.left) tabs.scrollLeft -= bounds.left - tabBounds.left + 12;
+    else if (tabBounds.right > bounds.right) tabs.scrollLeft += tabBounds.right - bounds.right + 12;
+  }
   document.querySelectorAll(".activity-tab-panel").forEach(panel => {
     panel.classList.toggle("active", panel.id === `activity-tab-panel-${tabName}`);
   });
@@ -94,16 +103,17 @@ export function renderActivityStateBar(act: any) {
 export function updateFormTabIndicators(act: any) {
   if (!act) return;
 
+  // Tab labels stay text-only; contextual status is available on hover.
   // 1. Formulaire tab
-  const formInd = document.getElementById("tab-ind-form");
+  const formInd = document.querySelector<HTMLButtonElement>('button[data-activity-tab="form"]');
   if (formInd) {
     const hasForm = !!act.form?.file_link_id;
-    formInd.innerHTML = hasForm ? "🟢" : "⚪";
+
     formInd.title = hasForm ? "Formulaire PDF lié" : "Aucun formulaire lié";
   }
 
   // 2. Soumission et contrat tab
-  const subInd = document.getElementById("tab-ind-submission");
+  const subInd = document.querySelector<HTMLButtonElement>('button[data-activity-tab="submission"]');
   if (subInd) {
     const mode = act.mode || "estimation";
     const nameFilled = !!act.name?.trim();
@@ -118,48 +128,47 @@ export function updateFormTabIndicators(act: any) {
       isComplete = nameFilled && hasReservations && (managerLastFilled || managerFirstFilled);
     }
 
-    subInd.innerHTML = isComplete ? "🟢" : "🟡";
     subInd.title = isComplete ? "Données complètes" : "Données incomplètes (responsable de l'activité ou réservation manquante)";
   }
 
   // 3. Planification tab
-  const planInd = document.getElementById("tab-ind-planning");
+  const planInd = document.querySelector<HTMLButtonElement>('button[data-activity-tab="planning"]');
   if (planInd) {
     const progress = getPlanningProgress(act);
     if (progress.total === 0) {
-      planInd.innerHTML = "⚪";
+
       planInd.title = "Aucune tâche de planification";
     } else if (progress.done === progress.total) {
-      planInd.innerHTML = "🟢";
+
       planInd.title = "Toutes les tâches terminées";
     } else {
-      planInd.innerHTML = "🟡";
+
       planInd.title = `${progress.done}/${progress.total} tâches terminées (${progress.percent}%)`;
     }
   }
 
   // 4. Facturation tab
-  const billInd = document.getElementById("tab-ind-billing");
+  const billInd = document.querySelector<HTMLButtonElement>('button[data-activity-tab="billing"]');
   if (billInd) {
     const isBilled = !!act.billed_at;
     const hasDistributions = act.distributions && act.distributions.length > 0;
     if (isBilled) {
-      billInd.innerHTML = "🟢";
+
       billInd.title = "Facturée";
     } else if (hasDistributions) {
-      billInd.innerHTML = "🟡";
+
       billInd.title = "En attente de facturation (ventilation saisie)";
     } else {
-      billInd.innerHTML = "⚪";
+
       billInd.title = "Non facturée";
     }
   }
 
   // 5. Notes tab
-  const notesInd = document.getElementById("tab-ind-notes");
+  const notesInd = document.querySelector<HTMLButtonElement>('button[data-activity-tab="notes"]');
   if (notesInd) {
     const hasNotes = !!act.notes?.trim();
-    notesInd.innerHTML = hasNotes ? "📝" : "";
+
     notesInd.title = hasNotes ? "Contient des notes" : "Aucune note";
   }
 

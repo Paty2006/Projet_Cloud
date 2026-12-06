@@ -25,8 +25,7 @@ export function PricingGridClientTypesStep({
 }) {
   return (
     <div
-      className="form-group"
-      style={{ position: "relative", padding: 14, border: "1px solid var(--border-color)", borderRadius: "var(--radius-md)", background: "var(--bg-card)" }}
+      className="form-group pricing-step"
     >
       <div className="distribution-header" style={{ marginBottom: 10, display: "flex", justifyContent: "space-between", alignItems: "center" }}>
         <span className="field-label" style={{ fontSize: "0.85rem", fontWeight: 600, display: "flex", alignItems: "center", gap: 6 }}>
@@ -74,7 +73,7 @@ export function PricingGridClientTypesStep({
           }}
         >
           <div style={{ marginBottom: 4 }}>
-            <strong style={{ color: "var(--primary)" }}>💡 Aide : Types de client</strong>
+            <strong style={{ color: "var(--primary)" }}>Aide : Types de client</strong>
           </div>
           <p style={{ margin: 0 }}>
             Catégories de locataires (ex: <em>Interne</em>, <em>Privé</em>, <em>OBNL</em>, <em>Partenaire</em>).
@@ -83,7 +82,7 @@ export function PricingGridClientTypesStep({
       )}
 
       {clientTypes.length === 0 ? (
-        <div style={{ color: "var(--text-muted)", fontSize: "0.8rem", textAlign: "center", padding: "16px 0", border: "1px dashed var(--border-color)", borderRadius: "var(--radius-sm)" }}>
+        <div style={{ color: "var(--text-muted)", fontSize: "0.8rem", textAlign: "center", padding: "16px 0" }}>
           Aucun type de client défini. Cliquez sur "+ Ajouter" (ex: Interne, Privé).
         </div>
       ) : (

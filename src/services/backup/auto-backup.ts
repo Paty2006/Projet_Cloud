@@ -64,7 +64,7 @@ function renderAutoBackupStatus(status: string, filename?: string) {
   if (status === "disconnected") {
     const btn = document.createElement("button");
     btn.id = "auto-backup-connect-btn";
-    btn.className = "btn btn-primary btn-secondary";
+    btn.className = "btn btn-primary";
     btn.textContent = "Choisir un dossier de sauvegarde automatique";
     btn.addEventListener("click", () => connectAutoBackupFile());
     container.appendChild(btn);
@@ -191,8 +191,8 @@ function updateAutoBackupBanner(status: string, filename?: string) {
     // Shared (cloud) mode keeps the data in Firestore, so a local backup file is an optional
     // extra rather than the only copy: don't nag about it not being set up.
     textEl.textContent =
-      "Aucune sauvegarde automatique n'est configurée. Connectez un dossier pour protéger votre travail en cas de problème avec cet ordinateur.";
-    btn.textContent = "Connecter";
+      "Données sur cet appareil uniquement. Configurez une sauvegarde pour les protéger.";
+    btn.textContent = "Configurer la sauvegarde";
     banner.dataset.action = "connect";
     banner.style.display = "flex";
   } else {
@@ -407,7 +407,9 @@ async function writeAutoBackupNow() {
     const today = now.toISOString().split("T")[0];
     if (getLastBackupDate() !== today) {
       setLastBackupDate(today);
-      await saveAppStateToDb(appState);
+      // In shared mode, never copy the team's whole database into the local workspace.
+      // The personal backup date will accompany the next cloud preference save.
+      if (!isCloudMode()) await saveAppStateToDb(appState);
       checkBackupReminder();
       renderBackupView();
     }

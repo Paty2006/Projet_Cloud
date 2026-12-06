@@ -54,14 +54,16 @@ function buildPaginationBarHtml({
     html: `
       <div class="pagination-info">${startItem}–${endItem} sur ${totalItems}</div>
       <div class="pagination-controls">
-        <button type="button" class="btn-icon pagination-prev" ${extraAttr} ${clampedPage <= 1 ? "disabled" : ""} title="Page précédente">
+        <button type="button" class="btn btn-secondary pagination-prev" ${extraAttr} ${clampedPage <= 1 ? "disabled" : ""} title="Page précédente" aria-label="Page précédente">
           <svg viewBox="0 0 24 24" style="width: 16px; height: 16px; fill: currentColor;"><path d="M15.41 7.41L14 6l-6 6 6 6 1.41-1.41L10.83 12z"/></svg>
+          Précédent
         </button>
         <span class="pagination-page-label">Page ${clampedPage} / ${totalPages}</span>
-        <button type="button" class="btn-icon pagination-next" ${extraAttr} ${clampedPage >= totalPages ? "disabled" : ""} title="Page suivante">
+        <button type="button" class="btn btn-secondary pagination-next" ${extraAttr} ${clampedPage >= totalPages ? "disabled" : ""} title="Page suivante" aria-label="Page suivante">
+          Suivant
           <svg viewBox="0 0 24 24" style="width: 16px; height: 16px; fill: currentColor;"><path d="M8.59 16.59L10 18l6-6-6-6-1.41 1.41L13.17 12z"/></svg>
         </button>
-        <select class="select-input pagination-size-select" name="pagination-size" ${extraAttr} title="Lignes par page">
+        <select class="select-input pagination-size-select" name="pagination-size" ${extraAttr} title="Lignes par page" aria-label="Lignes par page">
           ${[5, 10, 25, 50, 100].map(n => `<option value="${n}" ${n === pageSize ? "selected" : ""}>${n} / page</option>`).join("")}
         </select>
       </div>

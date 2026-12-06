@@ -6,9 +6,9 @@
  * and the app keeps using IndexedDB.
  */
 import { initializeApp, type FirebaseApp } from "firebase/app";
-import { getAuth, type Auth } from "firebase/auth";
-import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, type Firestore } from "firebase/firestore";
-import { firebaseConfig } from "./config.ts";
+import { getAuth, connectAuthEmulator, type Auth } from "firebase/auth";
+import { initializeFirestore, connectFirestoreEmulator, memoryLocalCache, type Firestore } from "firebase/firestore";
+import { firebaseConfig, firebaseEmulatorsEnabled } from "./config.ts";
 
 let app: FirebaseApp | null = null;
 let auth: Auth | null = null;
@@ -20,20 +20,24 @@ function getFirebaseApp(): FirebaseApp {
 }
 
 export function getFirebaseAuth(): Auth {
-  if (!auth) auth = getAuth(getFirebaseApp());
+  if (!auth) {
+    auth = getAuth(getFirebaseApp());
+    if (firebaseEmulatorsEnabled) connectAuthEmulator(auth, "http://127.0.0.1:9098", { disableWarnings: true });
+  }
   return auth;
 }
 
 export function getFirestoreDb(): Firestore {
   if (!db) {
     db = initializeFirestore(getFirebaseApp(), {
-      // Offline cache shared between tabs: the app opens instantly from the local copy, keeps
-      // working through a short network drop, and Firestore syncs the queued writes afterwards.
-      localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }),
+      // Shared-device privacy: cached team data is discarded on page/session reload.
+      // Shared writes require server confirmation and reject conflicts/offline saves.
+      localCache: memoryLocalCache(),
       // Activities carry plenty of optional fields left `undefined`; Firestore rejects those by
       // default instead of simply omitting them.
       ignoreUndefinedProperties: true
     });
+    if (firebaseEmulatorsEnabled) connectFirestoreEmulator(db, "127.0.0.1", 8088);
   }
   return db;
 }

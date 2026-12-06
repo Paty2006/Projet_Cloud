@@ -41,7 +41,10 @@ export const GlobalSearch: React.FC<GlobalSearchProps> = ({ onSelectView }) => {
       }
     };
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setIsOpen(false);
+      if (e.key === "Escape") {
+        if (containerRef.current?.contains(document.activeElement)) containerRef.current.querySelector<HTMLInputElement>("input")?.focus();
+        setIsOpen(false);
+      }
     };
     document.addEventListener("click", handleClickOutside);
     window.addEventListener("keydown", handleKeyDown);
@@ -64,12 +67,9 @@ export const GlobalSearch: React.FC<GlobalSearchProps> = ({ onSelectView }) => {
           globalSearchMatches(act.responsable || "", normalizedQuery) ||
           (act.distributions || []).some(
             (d: any) =>
-              globalSearchMatchesCode(d.account_code || "", normalizedQuery) ||
-              globalSearchMatchesCode(d.reference || "", normalizedQuery)
+              globalSearchMatchesCode(d.account_code || "", normalizedQuery) || globalSearchMatchesCode(d.reference || "", normalizedQuery)
           ) ||
-          (act.bar_revenue_lines || []).some((b: any) =>
-            globalSearchMatchesCode(b.receipt_number || "", normalizedQuery)
-          )
+          (act.bar_revenue_lines || []).some((b: any) => globalSearchMatchesCode(b.receipt_number || "", normalizedQuery))
       )
       .slice(0, GLOBAL_SEARCH_MAX_PER_CATEGORY);
   }, [activities, normalizedQuery]);
@@ -83,9 +83,7 @@ export const GlobalSearch: React.FC<GlobalSearchProps> = ({ onSelectView }) => {
 
   const matchingDepartments = React.useMemo(() => {
     if (!normalizedQuery) return [];
-    return departments
-      .filter(dept => globalSearchMatches(dept, normalizedQuery))
-      .slice(0, GLOBAL_SEARCH_MAX_PER_CATEGORY);
+    return departments.filter(dept => globalSearchMatches(dept, normalizedQuery)).slice(0, GLOBAL_SEARCH_MAX_PER_CATEGORY);
   }, [departments, normalizedQuery]);
 
   const totalResults = matchingActivities.length + matchingAccounts.length + matchingDepartments.length;
@@ -117,7 +115,16 @@ export const GlobalSearch: React.FC<GlobalSearchProps> = ({ onSelectView }) => {
           id="global-search-input"
           type="search"
           className="search-input"
-          placeholder="Recherche globale..."
+          placeholder="Rechercher dans l’espace…"
+          aria-label="Rechercher dans tout l’espace"
+          aria-expanded={isOpen && !!normalizedQuery}
+          aria-controls="global-search-results"
+          onKeyDown={e => {
+            if (e.key === "ArrowDown") {
+              e.preventDefault();
+              containerRef.current?.querySelector<HTMLButtonElement>(".global-search-result")?.focus();
+            }
+          }}
           value={query}
           onChange={e => {
             setQuery(e.target.value);
@@ -132,6 +139,14 @@ export const GlobalSearch: React.FC<GlobalSearchProps> = ({ onSelectView }) => {
       {isOpen && normalizedQuery && (
         <div
           id="global-search-results"
+          onKeyDown={e => {
+            if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
+            const items = Array.from(containerRef.current?.querySelectorAll<HTMLButtonElement>(".global-search-result") || []);
+            const index = items.indexOf(document.activeElement as HTMLButtonElement);
+            if (index < 0 || !items.length) return;
+            e.preventDefault();
+            items[(index + (e.key === "ArrowDown" ? 1 : -1) + items.length) % items.length].focus();
+          }}
           className="calendar-popover active"
           style={{ width: "320px", left: 0, right: "auto" }}
         >
@@ -139,132 +154,135 @@ export const GlobalSearch: React.FC<GlobalSearchProps> = ({ onSelectView }) => {
             {totalResults === 0 ? (
               <div style={{ color: "var(--text-muted)", fontSize: "0.85rem", padding: "4px" }}>Aucun résultat.</div>
             ) : (
-            <>
-              {matchingActivities.length > 0 && (
-                <div className="quick-access-section">
-                  <div
-                    className="quick-access-section-label"
-                    style={{
-                      fontSize: "0.7rem",
-                      fontWeight: 700,
-                      textTransform: "uppercase",
-                      letterSpacing: "0.03em",
-                      color: "var(--text-muted)",
-                      margin: "4px 0 2px"
-                    }}
-                  >
-                    Activités
-                  </div>
-                  {matchingActivities.map(act => (
+              <>
+                {matchingActivities.length > 0 && (
+                  <div className="quick-access-section">
                     <div
-                      key={act.id}
-                      className="quick-access-item global-search-result"
-                      onClick={() => handleSelectResult("activity", act.id)}
+                      className="quick-access-section-label"
                       style={{
-                        display: "flex",
-                        flexDirection: "column",
-                        padding: "8px 12px",
-                        border: "1px solid var(--border-color)",
-                        borderRadius: "var(--radius-sm)",
-                        backgroundColor: "var(--bg-main)",
-                        cursor: "pointer",
-                        marginBottom: "4px"
+                        fontSize: "0.7rem",
+                        fontWeight: 700,
+                        textTransform: "uppercase",
+                        letterSpacing: "0.03em",
+                        color: "var(--text-muted)",
+                        margin: "4px 0 2px"
                       }}
                     >
-                      <span className="bold" style={{ whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
-                        {act.name}
-                      </span>
-                      <span className="font-mono" style={{ fontSize: "0.72rem", color: "var(--text-muted)" }}>
-                        {act.id}
-                        {act.responsable ? ` · ${act.responsable}` : ""}
-                      </span>
+                      Activités
                     </div>
-                  ))}
-                </div>
-              )}
+                    {matchingActivities.map(act => (
+                      <button
+                        type="button"
+                        key={act.id}
+                        className="quick-access-item global-search-result"
+                        onClick={() => handleSelectResult("activity", act.id)}
+                        style={{
+                          display: "flex",
+                          flexDirection: "column",
+                          padding: "8px 12px",
+                          border: "1px solid var(--border-color)",
+                          borderRadius: "var(--radius-sm)",
+                          backgroundColor: "var(--bg-main)",
+                          cursor: "pointer",
+                          marginBottom: "4px"
+                        }}
+                      >
+                        <span className="bold" style={{ whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+                          {act.name}
+                        </span>
+                        <span className="font-mono" style={{ fontSize: "0.72rem", color: "var(--text-muted)" }}>
+                          {act.id}
+                          {act.responsable ? ` · ${act.responsable}` : ""}
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                )}
 
-              {matchingAccounts.length > 0 && (
-                <div className="quick-access-section">
-                  <div
-                    className="quick-access-section-label"
-                    style={{
-                      fontSize: "0.7rem",
-                      fontWeight: 700,
-                      textTransform: "uppercase",
-                      letterSpacing: "0.03em",
-                      color: "var(--text-muted)",
-                      margin: "4px 0 2px"
-                    }}
-                  >
-                    Comptes GL
-                  </div>
-                  {matchingAccounts.map(acc => (
+                {matchingAccounts.length > 0 && (
+                  <div className="quick-access-section">
                     <div
-                      key={acc.code}
-                      className="quick-access-item global-search-result"
-                      onClick={() => handleSelectResult("account", acc.code)}
+                      className="quick-access-section-label"
                       style={{
-                        display: "flex",
-                        flexDirection: "column",
-                        padding: "8px 12px",
-                        border: "1px solid var(--border-color)",
-                        borderRadius: "var(--radius-sm)",
-                        backgroundColor: "var(--bg-main)",
-                        cursor: "pointer",
-                        marginBottom: "4px"
+                        fontSize: "0.7rem",
+                        fontWeight: 700,
+                        textTransform: "uppercase",
+                        letterSpacing: "0.03em",
+                        color: "var(--text-muted)",
+                        margin: "4px 0 2px"
                       }}
                     >
-                      <span className="bold" style={{ whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
-                        {acc.code}
-                      </span>
-                      <span className="font-mono" style={{ fontSize: "0.72rem", color: "var(--text-muted)" }}>
-                        {acc.description}
-                      </span>
+                      Comptes GL
                     </div>
-                  ))}
-                </div>
-              )}
+                    {matchingAccounts.map(acc => (
+                      <button
+                        type="button"
+                        key={acc.code}
+                        className="quick-access-item global-search-result"
+                        onClick={() => handleSelectResult("account", acc.code)}
+                        style={{
+                          display: "flex",
+                          flexDirection: "column",
+                          padding: "8px 12px",
+                          border: "1px solid var(--border-color)",
+                          borderRadius: "var(--radius-sm)",
+                          backgroundColor: "var(--bg-main)",
+                          cursor: "pointer",
+                          marginBottom: "4px"
+                        }}
+                      >
+                        <span className="bold" style={{ whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+                          {acc.code}
+                        </span>
+                        <span className="font-mono" style={{ fontSize: "0.72rem", color: "var(--text-muted)" }}>
+                          {acc.description}
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                )}
 
-              {matchingDepartments.length > 0 && (
-                <div className="quick-access-section">
-                  <div
-                    className="quick-access-section-label"
-                    style={{
-                      fontSize: "0.7rem",
-                      fontWeight: 700,
-                      textTransform: "uppercase",
-                      letterSpacing: "0.03em",
-                      color: "var(--text-muted)",
-                      margin: "4px 0 2px"
-                    }}
-                  >
-                    Départements
-                  </div>
-                  {matchingDepartments.map(dept => (
+                {matchingDepartments.length > 0 && (
+                  <div className="quick-access-section">
                     <div
-                      key={dept}
-                      className="quick-access-item global-search-result"
-                      onClick={() => handleSelectResult("department", dept)}
+                      className="quick-access-section-label"
                       style={{
-                        display: "flex",
-                        flexDirection: "column",
-                        padding: "8px 12px",
-                        border: "1px solid var(--border-color)",
-                        borderRadius: "var(--radius-sm)",
-                        backgroundColor: "var(--bg-main)",
-                        cursor: "pointer",
-                        marginBottom: "4px"
+                        fontSize: "0.7rem",
+                        fontWeight: 700,
+                        textTransform: "uppercase",
+                        letterSpacing: "0.03em",
+                        color: "var(--text-muted)",
+                        margin: "4px 0 2px"
                       }}
                     >
-                      <span className="bold" style={{ whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
-                        {dept}
-                      </span>
+                      Départements
                     </div>
-                  ))}
-                </div>
-              )}
-            </>
-          )}
+                    {matchingDepartments.map(dept => (
+                      <button
+                        type="button"
+                        key={dept}
+                        className="quick-access-item global-search-result"
+                        onClick={() => handleSelectResult("department", dept)}
+                        style={{
+                          display: "flex",
+                          flexDirection: "column",
+                          padding: "8px 12px",
+                          border: "1px solid var(--border-color)",
+                          borderRadius: "var(--radius-sm)",
+                          backgroundColor: "var(--bg-main)",
+                          cursor: "pointer",
+                          marginBottom: "4px"
+                        }}
+                      >
+                        <span className="bold" style={{ whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+                          {dept}
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </>
+            )}
           </div>
         </div>
       )}

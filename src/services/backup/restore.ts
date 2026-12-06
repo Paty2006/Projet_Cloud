@@ -141,10 +141,14 @@ function showRestoreOptionsModal(parsed: any) {
         <span id="restore-summary-badge-unchanged" class="badge" style="background-color: var(--border-color); color: var(--text-secondary); padding: 4px 8px; border-radius: var(--radius-sm); cursor: pointer;" title="Cliquer pour filtrer les activités identiques">
           ⚪ ${s.unchangedCount} identique(s)
         </span>
-        ${s.appOnlyCount > 0 ? `
+        ${
+          s.appOnlyCount > 0
+            ? `
         <span id="restore-summary-badge-apponly" class="badge" style="background-color: rgba(244, 63, 94, 0.15); color: var(--danger, #e11d48); padding: 4px 8px; border-radius: var(--radius-sm); font-weight: 600; cursor: pointer;" title="Cliquer pour voir les activités absentes du fichier">
           🔴 ${s.appOnlyCount} non présente(s) dans le fichier ▾
-        </span>` : ""}
+        </span>`
+            : ""
+        }
         <span id="restore-summary-badge-configs" class="badge" style="background-color: var(--info-light, #e0f2fe); color: var(--info-text, #075985); padding: 4px 8px; border-radius: var(--radius-sm); cursor: pointer;" title="Cliquer pour afficher le détail des configurations">
           ⚙️ ${diff.configs.modifiedCount} config(s) modifiée(s) ▾
         </span>
@@ -184,13 +188,17 @@ function showRestoreOptionsModal(parsed: any) {
           .map(a => {
             const actName = a.name || a.id;
             const changesText = a.changes.join(", ");
-            const fieldRows = (a.fieldDiffs || []).map(fd => `
+            const fieldRows = (a.fieldDiffs || [])
+              .map(
+                fd => `
               <div style="display: flex; gap: 8px; justify-content: space-between; border-bottom: 1px dashed var(--border-color); padding: 2px 0;">
                 <strong style="color: var(--text-primary); min-width: 130px;">${escapeHtml(fd.field)} :</strong>
                 <span style="color: var(--warning-text, #92400e);">Fichier: <em>${escapeHtml(fd.backupValue)}</em></span>
                 <span style="color: var(--text-secondary);">vs App: <em>${escapeHtml(fd.currentValue)}</em></span>
               </div>
-            `).join("");
+            `
+              )
+              .join("");
 
             return `
               <div style="padding: 6px; border: 1px solid var(--border-color); border-radius: var(--radius-sm); background-color: var(--bg-main);">
@@ -245,9 +253,10 @@ function showRestoreOptionsModal(parsed: any) {
       const itemsHtml = modifiedKeys
         .map(key => {
           const catDiff = diff.configs.categories[key];
-          const changesHtml = (catDiff?.changesList && catDiff.changesList.length > 0)
-            ? catDiff.changesList.map(c => `<div style="line-height: 1.4;">${c}</div>`).join("")
-            : `<div style="color: var(--text-muted);">Modifié</div>`;
+          const changesHtml =
+            catDiff?.changesList && catDiff.changesList.length > 0
+              ? catDiff.changesList.map(c => `<div style="line-height: 1.4;">${c}</div>`).join("")
+              : `<div style="color: var(--text-muted);">Modifié</div>`;
           return `
             <div style="padding: 6px; border: 1px solid var(--border-color); border-radius: var(--radius-sm); background-color: var(--bg-main);">
               <div style="font-weight: 700; color: var(--info-text, #075985); margin-bottom: 4px;">• ${escapeHtml(configLabels[key])}</div>
@@ -274,9 +283,7 @@ function showRestoreOptionsModal(parsed: any) {
 
     if (detailsEl && catDiff) {
       if (catDiff.changesList && catDiff.changesList.length > 0) {
-        detailsEl.innerHTML = catDiff.changesList
-          .map(changeStr => `<div style="line-height: 1.4;">${changeStr}</div>`)
-          .join("");
+        detailsEl.innerHTML = catDiff.changesList.map(changeStr => `<div style="line-height: 1.4;">${changeStr}</div>`).join("");
       } else {
         detailsEl.innerHTML = `<div style="color: var(--text-muted);">Identique (aucun changement)</div>`;
       }
@@ -285,11 +292,13 @@ function showRestoreOptionsModal(parsed: any) {
     if (badgeEl) {
       if (catDiff && catDiff.isDifferent) {
         badgeEl.className = "badge";
-        badgeEl.style.cssText = "background-color: var(--warning-light, #fef3c7); color: var(--warning-text, #92400e); font-size: 0.7rem; padding: 2px 6px; border-radius: var(--radius-sm); font-weight: 600; cursor: pointer;";
+        badgeEl.style.cssText =
+          "background-color: var(--warning-light, #fef3c7); color: var(--warning-text, #92400e); font-size: 0.7rem; padding: 2px 6px; border-radius: var(--radius-sm); font-weight: 600; cursor: pointer;";
         badgeEl.textContent = "Modifié ▾";
       } else {
         badgeEl.className = "badge";
-        badgeEl.style.cssText = "background-color: var(--border-color); color: var(--text-secondary); font-size: 0.7rem; padding: 2px 6px; border-radius: var(--radius-sm); font-weight: 400; cursor: pointer;";
+        badgeEl.style.cssText =
+          "background-color: var(--border-color); color: var(--text-secondary); font-size: 0.7rem; padding: 2px 6px; border-radius: var(--radius-sm); font-weight: 400; cursor: pointer;";
         badgeEl.textContent = "Identique ▾";
       }
 
@@ -464,29 +473,36 @@ function showRestoreOptionsModal(parsed: any) {
         "display: none; font-size: 0.75rem; margin-left: 24px; padding: 6px 10px; border-radius: var(--radius-sm); background-color: var(--bg-main); border: 1px solid var(--border-color); flex-direction: column; gap: 4px;";
 
       if (actDiff?.status === "added") {
-        diffBadge.style.cssText = "font-size: 0.7rem; padding: 2px 6px; border-radius: var(--radius-sm); font-weight: 600; background-color: var(--success-light, #dcfce7); color: var(--success-text, #166534); cursor: pointer;";
+        diffBadge.style.cssText =
+          "font-size: 0.7rem; padding: 2px 6px; border-radius: var(--radius-sm); font-weight: 600; background-color: var(--success-light, #dcfce7); color: var(--success-text, #166534); cursor: pointer;";
         diffBadge.textContent = "Nouveau ▾";
         detailsPanel.innerHTML = `<div style="color: var(--success-text, #166534); font-weight: 600;">🟢 Activité nouvelle. Absente de votre application, elle sera créée lors de la restauration.</div>`;
       } else if (actDiff?.status === "modified") {
-        diffBadge.style.cssText = "font-size: 0.7rem; padding: 2px 6px; border-radius: var(--radius-sm); font-weight: 600; background-color: var(--warning-light, #fef3c7); color: var(--warning-text, #92400e); cursor: pointer;";
+        diffBadge.style.cssText =
+          "font-size: 0.7rem; padding: 2px 6px; border-radius: var(--radius-sm); font-weight: 600; background-color: var(--warning-light, #fef3c7); color: var(--warning-text, #92400e); cursor: pointer;";
         const changesText = actDiff.changes.join(", ");
         diffBadge.textContent = `Modifié (${changesText}) ▾`;
         diffBadge.title = `Changements: ${changesText}`;
 
-        const fieldRows = (actDiff.fieldDiffs || []).map(fd => `
+        const fieldRows = (actDiff.fieldDiffs || [])
+          .map(
+            fd => `
           <div style="display: flex; gap: 8px; justify-content: space-between; border-bottom: 1px dashed var(--border-color); padding-bottom: 2px;">
             <strong style="color: var(--text-primary); min-width: 140px;">${fd.field} :</strong>
             <span style="color: var(--warning-text, #92400e);">Fichier: <em>${fd.backupValue}</em></span>
             <span style="color: var(--text-secondary);">vs Application: <em>${fd.currentValue}</em></span>
           </div>
-        `).join("");
+        `
+          )
+          .join("");
 
         detailsPanel.innerHTML = `
           <div style="font-weight: 600; color: var(--text-primary); margin-bottom: 4px;">Changements comparés (Fichier de sauvegarde vs Application actuelle) :</div>
           <div style="display: flex; flex-direction: column; gap: 3px;">${fieldRows}</div>
         `;
       } else {
-        diffBadge.style.cssText = "font-size: 0.7rem; padding: 2px 6px; border-radius: var(--radius-sm); font-weight: 400; background-color: var(--border-color); color: var(--text-secondary); cursor: pointer;";
+        diffBadge.style.cssText =
+          "font-size: 0.7rem; padding: 2px 6px; border-radius: var(--radius-sm); font-weight: 400; background-color: var(--border-color); color: var(--text-secondary); cursor: pointer;";
         diffBadge.textContent = "Identique ▾";
         detailsPanel.innerHTML = `<div style="color: var(--text-muted);">⚪ Activité strictement identique entre le fichier et l'application.</div>`;
       }
@@ -544,9 +560,18 @@ function showRestoreOptionsModal(parsed: any) {
       renderActivitiesList();
     };
 
-    btnFilterAll.onclick = (e) => { e.preventDefault(); updateFilterTabs("all"); };
-    btnFilterDiff.onclick = (e) => { e.preventDefault(); updateFilterTabs("diff"); };
-    btnFilterSame.onclick = (e) => { e.preventDefault(); updateFilterTabs("same"); };
+    btnFilterAll.onclick = e => {
+      e.preventDefault();
+      updateFilterTabs("all");
+    };
+    btnFilterDiff.onclick = e => {
+      e.preventDefault();
+      updateFilterTabs("diff");
+    };
+    btnFilterSame.onclick = e => {
+      e.preventDefault();
+      updateFilterTabs("same");
+    };
   }
 
   // Bind search input
@@ -591,7 +616,9 @@ function showRestoreOptionsModal(parsed: any) {
   // Bind submit button
   const submitBtn = document.getElementById("restore-options-modal-submit");
   if (submitBtn) {
+    let submitting = false;
     const handleSubmit = async () => {
+      if (submitting) return;
       const mode = (modal.querySelector("input[name='restore-mode']:checked") as HTMLInputElement).value;
 
       let restoreConfigs = false;
@@ -648,20 +675,31 @@ function showRestoreOptionsModal(parsed: any) {
       }
 
       if (confirm("La restauration va modifier vos données actuelles. Voulez-vous continuer ?")) {
-        closeModal();
-        await runSelectiveRestore(parsed, {
-          restoreConfigs,
-          restoreAllActivities,
-          restoreSpecificActivities,
-          customOptions,
-          selectedActIds,
-          importMode
-        });
+        submitting = true;
+        const button = submitBtn as HTMLButtonElement;
+        button.disabled = true;
+        button.setAttribute("aria-busy", "true");
+        button.textContent = "Restauration en cours…";
+        try {
+          await runSelectiveRestore(parsed, {
+            restoreConfigs,
+            restoreAllActivities,
+            restoreSpecificActivities,
+            customOptions,
+            selectedActIds,
+            importMode
+          });
+          closeModal();
+        } finally {
+          submitting = false;
+          button.disabled = false;
+          button.removeAttribute("aria-busy");
+          button.textContent = "Restaurer";
+        }
       }
     };
 
     submitBtn.onclick = handleSubmit;
-    submitBtn.addEventListener("click", handleSubmit);
   }
 }
 

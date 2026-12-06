@@ -1,3 +1,4 @@
+import { resetPageScroll } from "../layout/page-scroll.ts";
 import React, { useState, useEffect, useRef } from "react";
 import { useAppState, appState, saveDatabase, saveDatabaseOrRollback, saveSafetyBackupToDb, seedDatabase } from "../../state/state.ts";
 import { getBackupReminderDays, setBackupReminderDays, setLastBackupDate } from "../../state/settings-repository.ts";
@@ -18,6 +19,9 @@ import { initAutoBackup } from "../../services/backup/auto-backup.ts";
 export const BackupView: React.FC = () => {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [isDragOver, setIsDragOver] = useState(false);
+  const [section, setSection] = useState<"export" | "restore" | "maintenance">("export");
+  const [exportingJson, setExportingJson] = useState(false);
+  const pageRef = useRef<HTMLDivElement>(null);
 
   const lastBackup = useAppState(s => s.settings.last_backup_date);
   const reminderDays = useAppState(s => s.settings.backup_reminder_days || 7);
@@ -31,17 +35,27 @@ export const BackupView: React.FC = () => {
   }, []);
 
   const handleExportJson = async () => {
-    setLastBackupDate(new Date().toISOString().split("T")[0]);
-    await saveDatabase();
-    checkBackupReminder();
+    if (exportingJson) return;
+    setExportingJson(true);
+    const previousDate = appState.settings.last_backup_date;
+    try {
+      setLastBackupDate(new Date().toISOString().split("T")[0]);
+      await saveDatabase();
+      checkBackupReminder();
 
-    const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(appState, null, 2));
-    const dlAnchorElem = document.createElement("a");
-    dlAnchorElem.setAttribute("href", dataStr);
-    const timestamp = new Date().toISOString().split("T")[0];
-    dlAnchorElem.setAttribute("download", `compta_marie_sauvegarde_${timestamp}.json`);
-    dlAnchorElem.click();
-    showToast("Sauvegarde réussie.", "success");
+      const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(appState, null, 2));
+      const dlAnchorElem = document.createElement("a");
+      dlAnchorElem.setAttribute("href", dataStr);
+      const timestamp = new Date().toISOString().split("T")[0];
+      dlAnchorElem.setAttribute("download", `compta_marie_sauvegarde_${timestamp}.json`);
+      dlAnchorElem.click();
+      showToast("Sauvegarde réussie.", "success");
+    } catch {
+      setLastBackupDate(previousDate);
+      showToast("Impossible de créer la sauvegarde. Réessayez.", "error");
+    } finally {
+      setExportingJson(false);
+    }
   };
 
   const handleExportExcel = () => {
@@ -50,6 +64,8 @@ export const BackupView: React.FC = () => {
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
+    // Allow selecting the same file again after cancelling or fixing an error.
+    e.target.value = "";
     if (file) {
       handleJsonBackupFile(file);
     }
@@ -93,10 +109,32 @@ export const BackupView: React.FC = () => {
   };
 
   return (
-    <div className="view-content" style={{ padding: "20px 0" }}>
-      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "24px", marginBottom: "24px" }}>
+    <div className="view-content backup-page" ref={pageRef}>
+      <nav className="section-navigation" aria-label="Actions de sauvegarde">
+        {(
+          [
+            ["export", "Sauvegarder et exporter"],
+            ["restore", "Restaurer"],
+            ["maintenance", "Maintenance"]
+          ] as const
+        ).map(([id, label]) => (
+          <button
+            type="button"
+            key={id}
+            aria-pressed={section === id}
+            onClick={() => {
+              setSection(id);
+              const view = pageRef.current?.closest(".view-container");
+              resetPageScroll(view);
+            }}
+          >
+            {label}
+          </button>
+        ))}
+      </nav>
+      <div className="backup-primary-actions" hidden={section === "maintenance"}>
         {/* Export Card */}
-        <div className="stat-card" style={{ gap: "16px" }}>
+        <div className="stat-card" hidden={section !== "export"} style={{ gap: "16px" }}>
           <h3 className="chart-title">Exportations de Données</h3>
           <p style={{ fontSize: "0.9rem", color: "var(--text-secondary)" }}>
             Exportez les données de l'application dans des formats réutilisables ou pour archivage.
@@ -106,20 +144,23 @@ export const BackupView: React.FC = () => {
             <button
               id="backup-export-json"
               type="button"
-              className="btn btn-primary btn-secondary"
+              className="btn btn-primary"
               onClick={handleExportJson}
+              disabled={exportingJson}
+              aria-busy={exportingJson}
               style={{ justifyContent: "flex-start" }}
             >
               <svg viewBox="0 0 24 24" style={{ width: "20px", height: "20px", fill: "currentColor", marginRight: "8px" }}>
                 <path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z" />
               </svg>
+              {exportingJson && <span className="button-spinner" aria-hidden="true" />}
               Sauvegarder la base de données (Fichier JSON)
             </button>
 
             <button
               id="backup-export-excel"
               type="button"
-              className="btn btn-primary"
+              className="btn btn-secondary"
               onClick={handleExportExcel}
               style={{ justifyContent: "flex-start" }}
             >
@@ -132,7 +173,7 @@ export const BackupView: React.FC = () => {
         </div>
 
         {/* Restore Card */}
-        <div className="stat-card" style={{ gap: "16px" }}>
+        <div className="stat-card" hidden={section !== "restore"} style={{ gap: "16px" }}>
           <h3 className="chart-title">Restauration des Données</h3>
           <p style={{ fontSize: "0.9rem", color: "var(--text-secondary)" }}>
             Restaurez la base de données de l'application à partir d'un fichier de sauvegarde JSON précédemment exporté.
@@ -140,6 +181,15 @@ export const BackupView: React.FC = () => {
 
           <div
             id="json-drop-zone"
+            role="button"
+            tabIndex={0}
+            aria-label="Choisir une sauvegarde JSON à restaurer"
+            onKeyDown={e => {
+              if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                fileInputRef.current?.click();
+              }
+            }}
             className={isDragOver ? "dragover" : ""}
             onClick={() => fileInputRef.current?.click()}
             onDragOver={e => {
@@ -173,24 +223,50 @@ export const BackupView: React.FC = () => {
               transition: "var(--transition-smooth)"
             }}
           >
-            <svg viewBox="0 0 24 24" style={{ width: "32px", height: "32px", fill: isDragOver ? "var(--primary)" : "var(--text-secondary)", marginBottom: "8px", transition: "fill var(--transition-smooth)" }}>
+            <svg
+              viewBox="0 0 24 24"
+              style={{
+                width: "32px",
+                height: "32px",
+                fill: isDragOver ? "var(--primary)" : "var(--text-secondary)",
+                marginBottom: "8px",
+                transition: "fill var(--transition-smooth)"
+              }}
+            >
               <path d="M9 16h6v-6h4l-7-7-7 7h4v6zm-4 2h14v2H5v-2z" />
             </svg>
             <div style={{ fontSize: "0.85rem", fontWeight: 600, color: isDragOver ? "var(--primary)" : "var(--text-secondary)" }}>
               {isDragOver ? "Déposez votre fichier JSON ici" : "Sélectionnez ou déposez votre sauvegarde (.json)"}
             </div>
-            <input ref={fileInputRef} type="file" id="json-file-input" style={{ display: "none" }} accept=".json" onChange={handleFileChange} />
+            <input
+              ref={fileInputRef}
+              type="file"
+              id="json-file-input"
+              style={{ display: "none" }}
+              accept=".json"
+              onChange={handleFileChange}
+            />
           </div>
         </div>
       </div>
 
       {/* Status & Reminder Parameters */}
-      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "24px", marginBottom: "24px" }}>
+      <div className="backup-status-grid" hidden={section !== "export"}>
         <div className="stat-card" style={{ gap: "16px" }}>
           <h3 className="chart-title">Statut de la Sauvegarde</h3>
-          <p style={{ fontSize: "0.9rem", color: "var(--text-secondary)" }}>Consultez la date de la dernière exportation réussie et le statut actuel.</p>
+          <p style={{ fontSize: "0.9rem", color: "var(--text-secondary)" }}>
+            Consultez la date de la dernière exportation réussie et le statut actuel.
+          </p>
           <div style={{ display: "flex", flexDirection: "column", gap: "12px", fontSize: "0.95rem" }}>
-            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", borderBottom: "1px solid var(--border-color)", paddingBottom: "8px" }}>
+            <div
+              style={{
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "space-between",
+                borderBottom: "1px solid var(--border-color)",
+                paddingBottom: "8px"
+              }}
+            >
               <span style={{ color: "var(--text-secondary)" }}>Dernière sauvegarde :</span>
               <span style={{ fontWeight: 600 }}>
                 {lastBackup ? `${formatLocalDateToFrench(lastBackup)} (${lastBackup})` : "Aucune sauvegarde effectuée"}
@@ -203,14 +279,16 @@ export const BackupView: React.FC = () => {
                   <span className="badge badge-info">Aucune donnée à sauvegarder</span>
                 ) : !lastBackup ? (
                   <span className="badge badge-danger">Non sauvegardé</span>
-                ) : (() => {
+                ) : (
+                  (() => {
                     const days = getDaysSinceLastBackup();
                     return days !== null && days >= reminderDays ? (
                       <span className="badge badge-warning">Sauvegarde requise</span>
                     ) : (
                       <span className="badge badge-success">À jour</span>
                     );
-                  })()}
+                  })()
+                )}
               </span>
             </div>
           </div>
@@ -218,21 +296,14 @@ export const BackupView: React.FC = () => {
 
         <div className="stat-card" style={{ gap: "16px" }}>
           <h3 className="chart-title">Paramètres de Rappel</h3>
-          <p style={{ fontSize: "0.9rem", color: "var(--text-secondary)" }}>Configurez le nombre de jours au-delà duquel un rappel de sauvegarde vous sera présenté.</p>
-          <div
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: "12px",
-              marginTop: "auto",
-              marginBottom: "auto",
-              backgroundColor: "var(--bg-main)",
-              padding: "12px",
-              borderRadius: "var(--radius-md)",
-              border: "1px solid var(--border-color)"
-            }}
-          >
-            <label htmlFor="backup-reminder-days-input" style={{ fontSize: "0.9rem", fontWeight: 500, color: "var(--text-secondary)", cursor: "pointer" }}>
+          <p style={{ fontSize: "0.9rem", color: "var(--text-secondary)" }}>
+            Configurez le nombre de jours au-delà duquel un rappel de sauvegarde vous sera présenté.
+          </p>
+          <div className="backup-reminder-control">
+            <label
+              htmlFor="backup-reminder-days-input"
+              style={{ fontSize: "0.9rem", fontWeight: 500, color: "var(--text-secondary)", cursor: "pointer" }}
+            >
               Rappeler après :
             </label>
             <input
@@ -251,18 +322,22 @@ export const BackupView: React.FC = () => {
       </div>
 
       {/* Auto Backup status */}
-      <div style={{ display: "grid", gridTemplateColumns: "1fr", gap: "24px", marginBottom: "24px" }}>
+      <div hidden={section !== "export"}>
         <div className="stat-card" style={{ gap: "16px" }}>
           <h3 className="chart-title">Sauvegarde automatique (dossier local)</h3>
           <p style={{ fontSize: "0.9rem", color: "var(--text-secondary)" }}>
-            Choisissez un dossier sur votre ordinateur : l'application y conservera automatiquement plusieurs versions de vos données à chaque modification. Fonctionne sur Chrome et Edge uniquement.
+            Choisissez un dossier sur votre ordinateur : l'application y conservera automatiquement plusieurs versions de vos données à
+            chaque modification. Fonctionne sur Chrome et Edge uniquement.
           </p>
-          <div id="auto-backup-status" style={{ fontSize: "0.9rem", display: "flex", alignItems: "center", gap: "12px", flexWrap: "wrap" }}></div>
+          <div
+            id="auto-backup-status"
+            style={{ fontSize: "0.9rem", display: "flex", alignItems: "center", gap: "12px", flexWrap: "wrap" }}
+          ></div>
         </div>
       </div>
 
       {/* Diagnostic logs */}
-      <div className="stat-card" style={{ gap: "16px", marginBottom: "24px" }}>
+      <div className="stat-card" hidden={section !== "maintenance"} style={{ gap: "16px", marginBottom: "24px" }}>
         <h3 className="chart-title">Journaux de diagnostic</h3>
         <p style={{ fontSize: "0.9rem", color: "var(--text-secondary)" }}>
           Téléchargez l'historique des 200 derniers messages de diagnostic enregistrés par l'application.
@@ -275,30 +350,48 @@ export const BackupView: React.FC = () => {
       </div>
 
       {/* Safety Backups */}
-      <div className="stat-card" style={{ gap: "16px", marginBottom: "24px" }}>
+      <div className="stat-card" hidden={section !== "restore"} style={{ gap: "16px", marginBottom: "24px" }}>
         <h3 className="chart-title">Sauvegardes de sécurité automatiques</h3>
         <p style={{ fontSize: "0.9rem", color: "var(--text-secondary)" }}>
-          Avant une restauration, une réinitialisation ou une mise à jour, l'application conserve une copie automatique des données précédentes.
+          Avant une restauration, une réinitialisation ou une mise à jour, l'application conserve une copie automatique des données
+          précédentes.
         </p>
         <div id="safety-backups-list" style={{ display: "flex", flexDirection: "column", gap: "8px" }}></div>
       </div>
 
       {/* Soft-deleted activities */}
-      <div className="stat-card" style={{ gap: "16px", marginBottom: "24px" }}>
+      <div className="stat-card" hidden={section !== "restore"} style={{ gap: "16px", marginBottom: "24px" }}>
         <h3 className="chart-title">Activités supprimées</h3>
         <p style={{ fontSize: "0.9rem", color: "var(--text-secondary)" }}>
           Les activités supprimées ne sont pas effacées immédiatement : vous pouvez les retrouver et les récupérer.
         </p>
         <div>
-          <button id="backup-open-deleted-activities" type="button" className="btn btn-secondary" onClick={() => openDeletedActivitiesModal()}>
-            Voir les activités supprimées {deletedCount > 0 && <span className="badge badge-info" style={{ marginLeft: "8px" }}>{deletedCount}</span>}
+          <button
+            id="backup-open-deleted-activities"
+            type="button"
+            className="btn btn-secondary"
+            onClick={() => openDeletedActivitiesModal()}
+          >
+            Voir les activités supprimées{" "}
+            {deletedCount > 0 && (
+              <span className="badge badge-info" style={{ marginLeft: "8px" }}>
+                {deletedCount}
+              </span>
+            )}
           </button>
         </div>
       </div>
 
       {/* Danger Zone */}
-      <div className="stat-card" style={{ gap: "16px", borderColor: "rgba(244, 63, 94, 0.2)", backgroundColor: "rgba(244, 63, 94, 0.02)" }}>
-        <h3 className="chart-title" style={{ color: "var(--danger)" }}>Zone de Danger</h3>
+      <div
+        className="stat-card"
+
+        hidden={section !== "maintenance"}
+        style={{ gap: "16px", borderColor: "rgba(244, 63, 94, 0.2)", backgroundColor: "rgba(244, 63, 94, 0.02)" }}
+      >
+        <h3 className="chart-title" style={{ color: "var(--danger)" }}>
+          Zone de Danger
+        </h3>
         <p style={{ fontSize: "0.9rem", color: "var(--text-secondary)" }}>
           Effacez définitivement toutes les activités saisies localement et réinitialisez l'application à son état d'origine.
         </p>

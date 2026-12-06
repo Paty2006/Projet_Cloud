@@ -25,6 +25,16 @@ function getFiscalYearWindow(): string[] {
 }
 
 export const PeriodSelector: React.FC = () => {
+  const [saving, setSaving] = React.useState(false);
+  const persistSelection = async (rollback: () => void, message: string) => {
+    setSaving(true);
+    try {
+      await saveDatabaseOrRollback(rollback, message);
+      if (reconciliationState.ledgerTransactions.length > 0) reconcileLedger();
+    } finally {
+      setSaving(false);
+    }
+  };
   const selectedYear = useAppState(s => s.selected_year);
   const selectedQuarters = useAppState(s => s.selected_quarters);
   const activities = useAppState(s => s.activities);
@@ -47,7 +57,7 @@ export const PeriodSelector: React.FC = () => {
     const qs = selectedQuarters;
 
     if (!fy) return "Aucune année financière sélectionnée.";
-    if (qs.length === 0) return "⚠️ Aucun trimestre sélectionné";
+    if (qs.length === 0) return "Aucun trimestre sélectionné. Sélectionnez une période pour afficher les activités.";
 
     const match = /^(\d{4})-(\d{4})$/.exec(fy);
     if (!match) return `Période : ${fy}`;
@@ -93,7 +103,7 @@ export const PeriodSelector: React.FC = () => {
       dateRangeStr = `trimestres ${qDetails.join(", ")}`;
     }
 
-    return `📅 Activités affichées : ${dateRangeStr}`;
+    return `Activités affichées : ${dateRangeStr}`;
   }, [selectedYear, selectedQuarters]);
 
   const QUARTER_LABELS = [
@@ -104,25 +114,23 @@ export const PeriodSelector: React.FC = () => {
   ];
 
   return (
-    <div className="period-selector-widget">
-      <span style={{ fontSize: "0.85rem", fontWeight: 600, color: "var(--text-secondary)" }}>
-        Année financière :
-      </span>
+    <div className="period-selector-widget" aria-busy={saving}>
+      <label htmlFor="top-fiscal-year" className="period-label">
+        Année financière
+      </label>
+      {saving && <span className="button-spinner" aria-label="Enregistrement de la période" />}
       <select
         id="top-fiscal-year"
+        disabled={saving}
         className="select-input period-select"
         value={selectedYear}
         onChange={e => {
           const val = e.target.value;
           const prev = getSelectedYear();
           setSelectedYear(val);
-          saveDatabaseOrRollback(() => {
+          void persistSelection(() => {
             setSelectedYear(prev);
-          }, "Le changement d'année n'a pas été enregistré. Réessayez.").then(() => {
-            if (reconciliationState.ledgerTransactions.length > 0) {
-              reconcileLedger();
-            }
-          });
+          }, "Le changement d'année n'a pas été enregistré. Réessayez.");
         }}
       >
         {availableYears.map(fy => (
@@ -132,10 +140,7 @@ export const PeriodSelector: React.FC = () => {
         ))}
       </select>
 
-      <span style={{ fontSize: "0.85rem", fontWeight: 600, color: "var(--text-secondary)", marginLeft: "4px" }}>
-        Trimestres :
-      </span>
-      <div className="quarter-toggles" style={{ display: "flex", gap: "6px" }}>
+      <div className="quarter-toggles" role="group" aria-label="Trimestres, sélection multiple">
         {QUARTER_LABELS.map(({ q, label }) => {
           const isActive = selectedQuarters.includes(q);
           return (
@@ -144,19 +149,20 @@ export const PeriodSelector: React.FC = () => {
               type="button"
               className={`quarter-toggle ${isActive ? "active" : ""}`}
               data-q={q}
+              aria-pressed={isActive}
+              aria-label={label}
+              title={label}
+              disabled={saving}
               onClick={() => {
                 const prev = [...getSelectedQuarters()];
                 setSelectedQuarters(isActive ? getSelectedQuarters().filter(x => x !== q) : [...getSelectedQuarters(), q]);
-                saveDatabaseOrRollback(() => {
+                void persistSelection(() => {
                   setSelectedQuarters(prev);
-                }, "La sélection de trimestre n'a pas été enregistrée. Réessayez.").then(() => {
-                  if (reconciliationState.ledgerTransactions.length > 0) {
-                    reconcileLedger();
-                  }
-                });
+                }, "La sélection de trimestre n'a pas été enregistrée. Réessayez.");
               }}
             >
-              {label}
+              <span className="quarter-label-full">{label}</span>
+              <span className="quarter-label-short" aria-hidden="true">T{q}</span>
             </button>
           );
         })}

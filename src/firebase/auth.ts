@@ -15,7 +15,7 @@ import {
   signOut as firebaseSignOut,
   type User
 } from "firebase/auth";
-import { doc, getDoc } from "firebase/firestore";
+import { doc, getDocFromServer, onSnapshot } from "firebase/firestore";
 import { getFirebaseAuth, getFirestoreDb } from "./app.ts";
 import { isUserRole, type UserRole } from "../state/permissions.ts";
 
@@ -44,7 +44,7 @@ export async function requestPasswordReset(email: string): Promise<void> {
 export async function fetchTeamRole(user: User): Promise<UserRole | null> {
   if (!user.email) return null;
   try {
-    const snap = await getDoc(doc(getFirestoreDb(), ALLOWED_USERS_COLLECTION, user.email.toLowerCase()));
+    const snap = await getDocFromServer(doc(getFirestoreDb(), ALLOWED_USERS_COLLECTION, user.email.toLowerCase()));
     const role = snap.exists() ? snap.data().role : null;
     return isUserRole(role) ? role : null;
   } catch (e: any) {
@@ -75,4 +75,12 @@ export function describeAuthError(e: any): string {
     default:
       return "La connexion a échoué. Réessayez.";
   }
+}
+
+/** Revocation and role changes apply to open sessions, not only the next login. */
+export function watchTeamRole(user: User, onRole: (role: UserRole | null) => void, onError: (error: unknown) => void): () => void {
+  return onSnapshot(doc(getFirestoreDb(), ALLOWED_USERS_COLLECTION, user.email!.toLowerCase()), snapshot => {
+    const role = snapshot.exists() ? snapshot.data().role : null;
+    onRole(isUserRole(role) ? role : null);
+  }, onError);
 }

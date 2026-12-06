@@ -14,6 +14,7 @@ test.after(() => dom.window.close());
 };
 
 import { setAppState, appState } from "../src/state/state.ts";
+import { activitiesState } from "../src/activities-dom/activities-table-state.ts";
 import {
   showAutoSaveStatus,
   autoSaveActivityForm,
@@ -126,9 +127,19 @@ function baseState(overrides: any = {}) {
 }
 
 test.beforeEach(() => {
+  activitiesState.remoteConflictActivityId = null;
   setAppState(baseState());
   setupDom();
   setActivityUndoSnapshotTimer(null);
+});
+
+test("a remote edit blocks stale drawer autosave and shows a persistent warning", () => {
+  activitiesState.remoteConflictActivityId = "act-1";
+  autoSaveActivityForm();
+  assert.equal(appState.activities[0].name, "Conférence");
+  assert.ok(document.getElementById("auto-save-status")?.classList.contains("warning"));
+  assert.match(document.querySelector(".auto-save-text")!.textContent!, /collègue/);
+  assert.equal((document.querySelector(".auto-save-spinner") as HTMLElement).style.display, "none");
 });
 
 test("showAutoSaveStatus updates status classes and texts", () => {

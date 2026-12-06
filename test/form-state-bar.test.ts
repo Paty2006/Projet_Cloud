@@ -102,35 +102,35 @@ test("switchActivityTab does not persist anything when the drawer is closed", ()
 
 function setupIndicators() {
   document.body.innerHTML = `
-    <span id="tab-ind-form"></span>
-    <span id="tab-ind-submission"></span>
-    <span id="tab-ind-planning"></span>
-    <span id="tab-ind-billing"></span>
-    <span id="tab-ind-notes"></span>
+    <button data-activity-tab="form"></button>
+    <button data-activity-tab="submission"></button>
+    <button data-activity-tab="planning"></button>
+    <button data-activity-tab="billing"></button>
+    <button data-activity-tab="notes"></button>
   `;
 }
 
-test("updateFormTabIndicators marks the Formulaire tab green only when a form file is linked", () => {
+test("updateFormTabIndicators describes whether a form file is linked", () => {
   setupIndicators();
   updateFormTabIndicators({ form: {} });
-  assert.equal(document.getElementById("tab-ind-form")!.innerHTML, "⚪");
+  assert.equal(document.querySelector<HTMLButtonElement>('button[data-activity-tab="form"]')!.title, "Aucun formulaire lié");
 
   setupIndicators();
   updateFormTabIndicators({ form: { file_link_id: "file-1" } });
-  assert.equal(document.getElementById("tab-ind-form")!.innerHTML, "🟢");
+  assert.equal(document.querySelector<HTMLButtonElement>('button[data-activity-tab="form"]')!.title, "Formulaire PDF lié");
 });
 
-test("updateFormTabIndicators: Soumission indicator in estimation mode only needs a name and a reservation", () => {
+test("updateFormTabIndicators: Soumission status in estimation mode only needs a name and a reservation", () => {
   setupIndicators();
   updateFormTabIndicators({ mode: "estimation", name: "Activité", reservations: [{}] });
-  assert.equal(document.getElementById("tab-ind-submission")!.innerHTML, "🟢");
+  assert.equal(document.querySelector<HTMLButtonElement>('button[data-activity-tab="submission"]')!.title, "Données complètes");
 
   setupIndicators();
   updateFormTabIndicators({ mode: "estimation", name: "Activité", reservations: [] });
-  assert.equal(document.getElementById("tab-ind-submission")!.innerHTML, "🟡");
+  assert.equal(document.querySelector<HTMLButtonElement>('button[data-activity-tab="submission"]')!.title, "Données incomplètes (responsable de l'activité ou réservation manquante)");
 });
 
-test("updateFormTabIndicators: Soumission indicator in soumission mode additionally requires a manager name", () => {
+test("updateFormTabIndicators: Soumission status in soumission mode additionally requires a manager name", () => {
   setupIndicators();
   updateFormTabIndicators({
     mode: "soumission",
@@ -138,55 +138,55 @@ test("updateFormTabIndicators: Soumission indicator in soumission mode additiona
     reservations: [{}],
     activity_manager: { last_name: "Tremblay" }
   });
-  assert.equal(document.getElementById("tab-ind-submission")!.innerHTML, "🟢");
+  assert.equal(document.querySelector<HTMLButtonElement>('button[data-activity-tab="submission"]')!.title, "Données complètes");
 
   setupIndicators();
   updateFormTabIndicators({ mode: "soumission", name: "Activité", reservations: [{}], activity_manager: {} });
-  assert.equal(document.getElementById("tab-ind-submission")!.innerHTML, "🟡");
+  assert.equal(document.querySelector<HTMLButtonElement>('button[data-activity-tab="submission"]')!.title, "Données incomplètes (responsable de l'activité ou réservation manquante)");
 });
 
-test("updateFormTabIndicators: Planification indicator reflects task completion", () => {
+test("updateFormTabIndicators: Planification status reflects task completion", () => {
   setupIndicators();
   updateFormTabIndicators({ planning_tasks: [] });
-  assert.equal(document.getElementById("tab-ind-planning")!.innerHTML, "⚪");
+  assert.equal(document.querySelector<HTMLButtonElement>('button[data-activity-tab="planning"]')!.title, "Aucune tâche de planification");
 
   setupIndicators();
   updateFormTabIndicators({ planning_tasks: [{ done: true }, { done: false }] });
-  assert.equal(document.getElementById("tab-ind-planning")!.innerHTML, "🟡");
+  assert.equal(document.querySelector<HTMLButtonElement>('button[data-activity-tab="planning"]')!.title, "1/2 tâches terminées (50%)");
 
   setupIndicators();
   updateFormTabIndicators({ planning_tasks: [{ done: true }, { done: true }] });
-  assert.equal(document.getElementById("tab-ind-planning")!.innerHTML, "🟢");
+  assert.equal(document.querySelector<HTMLButtonElement>('button[data-activity-tab="planning"]')!.title, "Toutes les tâches terminées");
 });
 
-test("updateFormTabIndicators: Facturation indicator prioritizes 'billed' over 'has distributions'", () => {
+test("updateFormTabIndicators: Facturation status prioritizes 'billed' over 'has distributions'", () => {
   setupIndicators();
   updateFormTabIndicators({ distributions: [] });
-  assert.equal(document.getElementById("tab-ind-billing")!.innerHTML, "⚪");
+  assert.equal(document.querySelector<HTMLButtonElement>('button[data-activity-tab="billing"]')!.title, "Non facturée");
 
   setupIndicators();
   updateFormTabIndicators({ distributions: [{ amount: 100 }] });
-  assert.equal(document.getElementById("tab-ind-billing")!.innerHTML, "🟡");
+  assert.equal(document.querySelector<HTMLButtonElement>('button[data-activity-tab="billing"]')!.title, "En attente de facturation (ventilation saisie)");
 
   setupIndicators();
   updateFormTabIndicators({ distributions: [{ amount: 100 }], billed_at: "2025-08-01" });
-  assert.equal(document.getElementById("tab-ind-billing")!.innerHTML, "🟢");
+  assert.equal(document.querySelector<HTMLButtonElement>('button[data-activity-tab="billing"]')!.title, "Facturée");
 });
 
-test("updateFormTabIndicators: Notes indicator shows only when notes are non-blank", () => {
+test("updateFormTabIndicators: Notes status describes whether notes are present", () => {
   setupIndicators();
   updateFormTabIndicators({ notes: "   " });
-  assert.equal(document.getElementById("tab-ind-notes")!.innerHTML, "");
+  assert.equal(document.querySelector<HTMLButtonElement>('button[data-activity-tab="notes"]')!.title, "Aucune note");
 
   setupIndicators();
   updateFormTabIndicators({ notes: "Un rappel important" });
-  assert.equal(document.getElementById("tab-ind-notes")!.innerHTML, "📝");
+  assert.equal(document.querySelector<HTMLButtonElement>('button[data-activity-tab="notes"]')!.title, "Contient des notes");
 });
 
 test("updateFormTabIndicators is a no-op given a null/undefined activity", () => {
   setupIndicators();
   assert.doesNotThrow(() => updateFormTabIndicators(null));
-  assert.equal(document.getElementById("tab-ind-form")!.innerHTML, "");
+  assert.equal(document.querySelector<HTMLButtonElement>('button[data-activity-tab="form"]')!.title, "");
 });
 
 export {};

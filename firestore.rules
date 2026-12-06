@@ -23,7 +23,8 @@ service cloud.firestore {
     }
 
     function isTeamMember() {
-      return signedInEmail() != "" && exists(teamDoc());
+      return signedInEmail() != "" && exists(teamDoc())
+        && get(teamDoc()).data.role in ["full_access", "dashboard_only"];
     }
 
     function canEdit() {

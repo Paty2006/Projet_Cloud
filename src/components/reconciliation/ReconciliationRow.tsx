@@ -42,7 +42,7 @@ export function ReconciliationRow({
 
   return (
     <tr style={r.reviewStatus ? { opacity: 0.65 } : undefined}>
-      <td>
+      <td data-label="Compte et activité">
         <div className="bold font-mono">{r.account_code}</div>
         <div style={{ fontSize: "0.8rem", color: "var(--text-secondary)" }}>{accountDesc}</div>
         <div style={{ fontSize: "0.78rem", fontStyle: "italic", color: "var(--text-muted)", marginTop: 4 }}>
@@ -74,14 +74,14 @@ export function ReconciliationRow({
           </div>
         )}
       </td>
-      <td className="font-mono">{r.reference || "-"}</td>
-      <td className="bold">{r.amount_saisi > 0 ? formatCurrency(r.amount_saisi) : "-"}</td>
-      <td className="bold">{r.amount_gl > 0 ? formatCurrency(r.amount_gl) : "-"}</td>
-      <td>{diffNode}</td>
-      <td>
+      <td data-label="Référence" className="font-mono">{r.reference || "-"}</td>
+      <td data-label="Montant saisi" className="bold">{r.amount_saisi > 0 ? formatCurrency(r.amount_saisi) : "-"}</td>
+      <td data-label="Grand Livre" className="bold">{r.amount_gl > 0 ? formatCurrency(r.amount_gl) : "-"}</td>
+      <td data-label="Écart">{diffNode}</td>
+      <td data-label="État">
         <span className={`badge ${badgeClass}`}>{RECON_STATUS_LABELS[r.status]}</span>
       </td>
-      <td className="text-right">
+      <td data-label="Actions" className="text-right">
         {r.status === "unentered" && (
           <button
             className="btn btn-secondary"

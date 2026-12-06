@@ -96,20 +96,14 @@ export function PricingGridEditor({
   return (
     <div
       className="distribution-section"
-      style={{
-        border: "1px solid var(--border-color)",
-        padding: 16,
-        borderRadius: "var(--radius-md)",
-        background: "var(--bg-main)",
-        marginBottom: 20
-      }}
+      style={{ marginBottom: 20 }}
     >
       <div
         className="distribution-header"
         style={{ marginBottom: 12, display: "flex", justifyContent: "space-between", alignItems: "center" }}
       >
         <span className="field-label" style={{ fontWeight: 700, fontSize: "0.95rem", color: "var(--text-primary)" }}>
-          ⚙️ Configuration des Tarifs
+          Configuration des tarifs
         </span>
         <div style={{ display: "flex", gap: 8 }}>
           <button type="button" className="btn btn-secondary" style={{ padding: "6px 12px", fontSize: "0.8rem" }} onClick={addVersion}>
@@ -153,15 +147,7 @@ export function PricingGridEditor({
 
       {/* Date d'entrée en vigueur de la version active */}
       <div
-        className="form-group"
-        style={{
-          position: "relative",
-          background: "var(--bg-card)",
-          padding: 12,
-          borderRadius: "var(--radius-sm)",
-          border: "1px solid var(--border-color)",
-          marginBottom: 16
-        }}
+        className="form-group pricing-effective-date"
       >
         <label
           htmlFor="room-grid-effective-date"
@@ -190,7 +176,7 @@ export function PricingGridEditor({
             }}
           >
             <div style={{ marginBottom: 4 }}>
-              <strong style={{ color: "var(--primary)" }}>📅 Aide : Gestion des versions</strong>
+              <strong style={{ color: "var(--primary)" }}>Aide : Gestion des versions</strong>
             </div>
             <p style={{ margin: 0 }}>
               Les tarifs peuvent changer avec le temps. Le système applique automatiquement la grille dont la date d'entrée en vigueur est

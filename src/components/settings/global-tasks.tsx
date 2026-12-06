@@ -1,8 +1,14 @@
 import { useState, useEffect } from "react";
 import { saveDatabaseOrRollback } from "../../state/state.ts";
-import { getGlobalTasks, setGlobalTasks, addGlobalTask, replaceGlobalTaskAt, removeGlobalTaskById } from "../../state/settings-repository.ts";
+import {
+  getGlobalTasks,
+  setGlobalTasks,
+  addGlobalTask,
+  replaceGlobalTaskAt,
+  removeGlobalTaskById
+} from "../../state/settings-repository.ts";
 import { showToast, generateUid } from "../../utils/utils.ts";
-import { DeleteIcon, Modal } from "./common.tsx";
+import { activateSettingsRow, DeleteIcon, Modal } from "./common.tsx";
 
 export function GlobalTasksPanel({
   active,
@@ -27,11 +33,7 @@ export function GlobalTasksPanel({
     <div id="panel-global-tasks" className={`settings-panel${active ? " active" : ""}`}>
       <div className="settings-panel-header">
         <h3 className="settings-panel-title">Tâches globales de planification</h3>
-        <button
-          className="btn btn-primary btn-secondary"
-          style={{ padding: "6px 12px", fontSize: "0.8rem" }}
-          onClick={() => openModal(null)}
-        >
+        <button className="btn btn-primary" style={{ padding: "6px 12px", fontSize: "0.8rem" }} onClick={() => openModal(null)}>
           + Ajouter une tâche globale
         </button>
       </div>
@@ -40,7 +42,14 @@ export function GlobalTasksPanel({
       </p>
       <div className="settings-list">
         {globalTasks.map((t: { id: string; description: string }) => (
-          <div key={t.id} className="settings-list-item" onClick={() => openModal(t.id)}>
+          <div
+            key={t.id}
+            className="settings-list-item"
+            role="button"
+            tabIndex={0}
+            onKeyDown={activateSettingsRow}
+            onClick={() => openModal(t.id)}
+          >
             <div className="settings-list-item-info">
               <span className="settings-list-item-desc">{t.description}</span>
             </div>

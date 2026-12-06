@@ -15,7 +15,7 @@ test.after(() => dom.window.close());
 (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
 
 import { act } from "react";
-import { render, cleanup, fireEvent } from "@testing-library/react";
+import { render, cleanup, fireEvent, within } from "@testing-library/react";
 import { setAppState } from "../src/state/state.ts";
 import { saveUiState } from "../src/state/ui-state.ts";
 import { AccountReportView } from "../src/components/account-report/AccountReportView.tsx";
@@ -60,6 +60,20 @@ test.beforeEach(() => {
 });
 
 test.afterEach(() => cleanup());
+
+test("account cards expose totals while details and sorting remain accessible", () => {
+  setAppState(baseState({ activities: [{ id: "one", name: "Forum", date_start: "2025-08-01", date_end: "2025-08-01", distributions: [
+    { account_code: "892-1111", amount: 150 }, { account_code: "892-2222", amount: 30 }
+  ] }] }));
+  const { container, getByRole } = render(<AccountReportView onSelectView={() => {}} />);
+  const cards = container.querySelectorAll<HTMLDetailsElement>(".account-report-card");
+  assert.equal(cards.length, 2);
+  assert.equal(cards[0].open, true);
+  assert.equal(cards[1].open, false);
+  const sort = within(cards[0]).getByRole("button", { name: "Montant" });
+  fireEvent.click(sort);
+  assert.equal(sort.closest("th")?.getAttribute("aria-sort"), "ascending");
+});
 
 test("changing the account filter persists it to localStorage and survives a later saveUiState() call", () => {
   const { container } = render(<AccountReportView onSelectView={() => {}} />);

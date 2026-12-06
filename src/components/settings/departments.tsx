@@ -5,7 +5,7 @@ import { getDepartments, setDepartments, addDepartment, replaceDepartmentAt, rem
 import { showToast } from "../../utils/utils.ts";
 import { requireNonEmpty } from "../../utils/validation.ts";
 import { populateDropdowns } from "../../navigation.ts";
-import { DeleteIcon, Modal } from "./common.tsx";
+import { activateSettingsRow, DeleteIcon, Modal } from "./common.tsx";
 
 export function DepartmentsPanel({
   active,
@@ -32,17 +32,20 @@ export function DepartmentsPanel({
     <div id="panel-departments" className={`settings-panel${active ? " active" : ""}`}>
       <div className="settings-panel-header">
         <h3 className="settings-panel-title">Départements pour Facturation</h3>
-        <button
-          className="btn btn-primary btn-secondary"
-          style={{ padding: "6px 12px", fontSize: "0.8rem" }}
-          onClick={() => openModal(null)}
-        >
+        <button className="btn btn-primary" style={{ padding: "6px 12px", fontSize: "0.8rem" }} onClick={() => openModal(null)}>
           + Ajouter un département
         </button>
       </div>
       <div className="settings-list">
         {getDepartments().map((dept: string) => (
-          <div key={dept} className="settings-list-item" onClick={() => openModal(dept)}>
+          <div
+            key={dept}
+            className="settings-list-item"
+            role="button"
+            tabIndex={0}
+            onKeyDown={activateSettingsRow}
+            onClick={() => openModal(dept)}
+          >
             <div className="settings-list-item-info">
               <span className="settings-list-item-code" style={{ fontFamily: "inherit" }}>
                 {dept}

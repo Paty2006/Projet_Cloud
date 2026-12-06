@@ -214,7 +214,7 @@ export function ReconDetailModal({ record, onClose }: { record: any; onClose: ()
             </div>
           </div>
           <div className="table-responsive" style={{ maxHeight: 400, overflowY: "auto" }}>
-            <table>
+            <table className="mobile-card-table">
               <thead>
                 <tr>
                   <th>Date</th>
@@ -228,14 +228,14 @@ export function ReconDetailModal({ record, onClose }: { record: any; onClose: ()
               <tbody>
                 {record.ledgerTxs.map((tx: any, i: number) => (
                   <tr key={i}>
-                    <td className="font-mono" style={{ whiteSpace: "nowrap" }}>
+                    <td data-label="Date" className="font-mono" style={{ whiteSpace: "nowrap" }}>
                       {tx["Date versée"] || "-"}
                     </td>
-                    <td>{tx["Auxiliaire"] || "-"}</td>
-                    <td style={{ fontSize: "0.82rem" }}>{tx["Description"] || "-"}</td>
-                    <td>{tx["Tr. type"] || "-"}</td>
-                    <td className="font-mono">{tx["No doc. GL"] || "-"}</td>
-                    <td className="text-right bold font-mono">{formatCurrency(parseFloat(tx["Montant courant"]))}</td>
+                    <td data-label="Auxiliaire">{tx["Auxiliaire"] || "-"}</td>
+                    <td data-label="Description" style={{ fontSize: "0.82rem" }}>{tx["Description"] || "-"}</td>
+                    <td data-label="Type">{tx["Tr. type"] || "-"}</td>
+                    <td data-label="Document GL" className="font-mono">{tx["No doc. GL"] || "-"}</td>
+                    <td data-label="Montant" className="text-right bold font-mono">{formatCurrency(parseFloat(tx["Montant courant"]))}</td>
                   </tr>
                 ))}
               </tbody>

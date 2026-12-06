@@ -1,6 +1,10 @@
 import React, { useEffect } from "react";
 import { Sidebar } from "./components/layout/Sidebar.tsx";
+import { MobileNavigation } from "./components/layout/MobileNavigation.tsx";
+import { resetPageScroll } from "./components/layout/page-scroll.ts";
 import { Header } from "./components/layout/Header.tsx";
+import { usePageScroll } from "./components/layout/usePageScroll.ts";
+import { useWorkspaceMotion } from "./components/layout/useWorkspaceMotion.ts";
 import { HelpCenterModal } from "./components/layout/HelpCenterModal.tsx";
 import { DashboardView } from "./components/dashboard-view.tsx";
 import { ActivitiesView } from "./components/activities/ActivitiesView.tsx";
@@ -27,6 +31,7 @@ import { getActivities } from "./state/activities-repository.ts";
 import { populateDropdowns } from "./navigation.ts";
 import { useCurrentView, setCurrentView } from "./state/view-state.ts";
 import { getCurrentUserRole, canAccessView } from "./state/permissions.ts";
+import { MobilePreferences } from "./components/settings/MobilePreferences.tsx";
 
 // Fire-and-forget: not needed for the app to be usable, so it doesn't block mounting.
 async function requestPersistentStorage() {
@@ -42,31 +47,35 @@ async function requestPersistentStorage() {
 
 export const App: React.FC = () => {
   const currentView = useCurrentView();
+  const [mobile, setMobile] = React.useState(() => window.matchMedia("(max-width: 900px)").matches);
+  const [personalSettingsOpen, setPersonalSettingsOpen] = React.useState(false);
+  useEffect(() => {
+    const media = window.matchMedia("(max-width: 900px)");
+    const update = () => { setMobile(media.matches); if (!media.matches) setPersonalSettingsOpen(false); };
+    media.addEventListener("change", update);
+    return () => media.removeEventListener("change", update);
+  }, []);
   // Guards against the persisted/restored view (localStorage, a search/quick-access jump, a
   // keyboard shortcut) being one the current role can't see — falls back to the dashboard rather
   // than rendering nothing. Doesn't touch currentView/view-state.ts itself, just what gets
   // rendered/highlighted, so nothing here changes today while every role is "full_access".
-  const effectiveView = canAccessView(currentView, getCurrentUserRole()) ? currentView : "dashboard";
+  const effectiveView = mobile && personalSettingsOpen && !canAccessView("settings", getCurrentUserRole())
+    ? "preferences"
+    : canAccessView(currentView, getCurrentUserRole()) ? currentView : "dashboard";
+  const viewRef = usePageScroll(effectiveView);
+  useWorkspaceMotion(viewRef, effectiveView);
   const settingsCommand = useSettingsCommand();
   const calendarCommand = useCalendarCommand();
   const [isHelpOpen, setIsHelpOpen] = React.useState(false);
-  // Phones / narrow windows: the sidebar is an off-canvas menu opened from the header's
-  // hamburger button (see styles/_responsive.scss); on desktop this state has no visible effect.
-  const [isMobileNavOpen, setIsMobileNavOpen] = React.useState(false);
-
   const handleSelectView = (view: string) => {
-    setCurrentView(view);
-    setIsMobileNavOpen(false);
+    resetPageScroll();
+    const personalOnly = mobile && view === "settings" && !canAccessView("settings", getCurrentUserRole());
+    setPersonalSettingsOpen(personalOnly);
+    if (!personalOnly) setCurrentView(view);
+    requestAnimationFrame(() => {
+      if (!document.querySelector(".drawer.active, .modal.active")) document.getElementById("view-title")?.focus({ preventScroll: true });
+    });
   };
-
-  useEffect(() => {
-    if (!isMobileNavOpen) return;
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setIsMobileNavOpen(false);
-    };
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [isMobileNavOpen]);
 
   // One-time wiring for the legacy (non-React) modules still driving the activity drawer,
   // reconciliation, backup, calendar and datepicker DOM handlers — moved here from main.tsx so
@@ -100,12 +109,12 @@ export const App: React.FC = () => {
   useEffect(() => {
     const activityId = new URLSearchParams(window.location.search).get("activity");
     if (activityId && getActivities().some(a => a.id === activityId && !a.deleted)) {
-      handleSelectView("activities");
+      setCurrentView("activities");
       openActivityDrawer(activityId);
     } else {
       const savedDrawer = getSavedDrawerUiState();
       if (savedDrawer && getActivities().some(a => a.id === savedDrawer.id && !a.deleted)) {
-        handleSelectView("activities");
+        setCurrentView("activities");
         openActivityDrawer(savedDrawer.id, null, savedDrawer.tab);
       }
     }
@@ -113,57 +122,43 @@ export const App: React.FC = () => {
 
   return (
     <div className="app-container">
-      <Sidebar
+      {!mobile && <Sidebar
         currentView={effectiveView}
         onSelectView={handleSelectView}
-        onOpenHelp={() => {
-          setIsMobileNavOpen(false);
-          setIsHelpOpen(true);
-        }}
-        mobileOpen={isMobileNavOpen}
-      />
-      {isMobileNavOpen && <div className="sidebar-backdrop" onClick={() => setIsMobileNavOpen(false)} aria-hidden="true" />}
+        onOpenHelp={() => setIsHelpOpen(true)}
+      />}
 
       <main className="main-content">
         <Header
           currentView={effectiveView}
           onSelectView={handleSelectView}
-          onOpenMobileNav={() => setIsMobileNavOpen(true)}
-          isMobileNavOpen={isMobileNavOpen}
         />
 
-        {/* Global Backup Banners */}
-        <div id="backup-reminder-banner" className="backup-alert-banner" style={{ display: "none" }}>
-          <div id="backup-alert-text" className="backup-alert-message"></div>
-          <button
-            id="backup-banner-action-btn"
-            className="btn-warning-outline"
-            style={{ whiteSpace: "nowrap" }}
-            onClick={() => handleSelectView("backup")}
-          >
-            Sauvegarder maintenant
-          </button>
-        </div>
-
-        <div id="auto-backup-reminder-banner" className="backup-alert-banner" style={{ display: "none" }}>
-          <div className="backup-alert-message">
-            <svg viewBox="0 0 24 24" className="alert-icon" style={{ fill: "var(--warning-text)" }}>
-              <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z" />
-            </svg>
-            <span id="auto-backup-reminder-text"></span>
+        <div className="view-container" ref={viewRef}>
+          {/* Backup notices scroll away with the content. */}
+          <div id="backup-reminder-banner" className="backup-alert-banner" style={{ display: "none" }}>
+            <div id="backup-alert-text" className="backup-alert-message"></div>
+            <button
+              id="backup-banner-action-btn"
+              className="btn-warning-outline"
+              style={{ whiteSpace: "nowrap" }}
+              onClick={() => handleSelectView("backup")}
+            >
+              Sauvegarder maintenant
+            </button>
           </div>
-          <button id="auto-backup-reminder-btn" className="btn-warning-outline" style={{ whiteSpace: "nowrap" }}></button>
-        </div>
 
-        <div className="view-container">
-          {effectiveView === "dashboard" && <DashboardView />}
+          {effectiveView === "dashboard" && <DashboardView onSelectView={handleSelectView} />}
           {effectiveView === "activities" && <ActivitiesView />}
           {effectiveView === "validation" && <ReconciliationView />}
           {effectiveView === "account-report" && <AccountReportView onSelectView={handleSelectView} />}
-          {effectiveView === "settings" && <SettingsView command={settingsCommand} />}
+          {effectiveView === "settings" && <SettingsView command={settingsCommand} mobile={mobile} onOpenHelp={() => setIsHelpOpen(true)} />}
+          {effectiveView === "preferences" && <MobilePreferences onOpenHelp={() => setIsHelpOpen(true)} />}
           {effectiveView === "backup" && <BackupView />}
         </div>
       </main>
+
+      <MobileNavigation currentView={effectiveView} onSelectView={handleSelectView} />
 
       {/* Global Modals & Notifications */}
       <HelpCenterModal isOpen={isHelpOpen} onClose={() => setIsHelpOpen(false)} />

@@ -46,7 +46,13 @@ test.beforeEach(() => {
 });
 
 test("handleJsonBackupFile rejects a malformed backup and leaves appState untouched", async () => {
-  const original = { settings: baseSettings(), activities: [], favorites: [], selected_year: "MARKER-INVALID", selected_quarters: [1, 2, 3, 4] };
+  const original = {
+    settings: baseSettings(),
+    activities: [],
+    favorites: [],
+    selected_year: "MARKER-INVALID",
+    selected_quarters: [1, 2, 3, 4]
+  };
   setAppState(JSON.parse(JSON.stringify(original)));
   (globalThis as any).confirm = () => true;
 
@@ -61,7 +67,13 @@ test("handleJsonBackupFile rejects a malformed backup and leaves appState untouc
 });
 
 test("handleJsonBackupFile does nothing when the user cancels the modal", async () => {
-  const original = { settings: baseSettings(), activities: [], favorites: [], selected_year: "MARKER-CANCEL", selected_quarters: [1, 2, 3, 4] };
+  const original = {
+    settings: baseSettings(),
+    activities: [],
+    favorites: [],
+    selected_year: "MARKER-CANCEL",
+    selected_quarters: [1, 2, 3, 4]
+  };
   setAppState(JSON.parse(JSON.stringify(original)));
   (globalThis as any).confirm = () => true;
 
@@ -78,7 +90,13 @@ test("handleJsonBackupFile does nothing when the user cancels the modal", async 
 });
 
 test("handleJsonBackupFile does nothing when the user cancels the final confirmation", async () => {
-  const original = { settings: baseSettings(), activities: [], favorites: [], selected_year: "MARKER-CANCEL", selected_quarters: [1, 2, 3, 4] };
+  const original = {
+    settings: baseSettings(),
+    activities: [],
+    favorites: [],
+    selected_year: "MARKER-CANCEL",
+    selected_quarters: [1, 2, 3, 4]
+  };
   setAppState(JSON.parse(JSON.stringify(original)));
   (globalThis as any).confirm = () => false;
 
@@ -293,110 +311,136 @@ test("handleJsonBackupFile merges specific activities custom restore", async () 
 
 test("handleJsonBackupFile renders diff preview summary and comparative badges", async () => {
   setAppState({
-      settings: baseSettings({ theme: "dark", rooms: [{ id: "r1", name: "Salle Origine" }] }),
+    settings: baseSettings({ theme: "dark", rooms: [{ id: "r1", name: "Salle Origine" }] }),
+    activities: [
+      { id: "act-same", name: "Identique" },
+      { id: "act-modified", name: "Ancien Nom" },
+      { id: "act-app-only", name: "Seulement App" }
+    ] as any,
+    favorites: [],
+    selected_year: "PRE",
+    selected_quarters: [1, 2, 3, 4]
+  });
+
+  handleJsonBackupFile(
+    makeFile({
       activities: [
         { id: "act-same", name: "Identique" },
-        { id: "act-modified", name: "Ancien Nom" },
-        { id: "act-app-only", name: "Seulement App" }
-      ] as any,
-      favorites: [],
-      selected_year: "PRE",
-      selected_quarters: [1, 2, 3, 4]
-    });
-
-    handleJsonBackupFile(
-      makeFile({
-        activities: [
-          { id: "act-same", name: "Identique" },
-          { id: "act-modified", name: "Nouveau Nom" },
-          { id: "act-new", name: "Nouvelle Activité" }
-        ],
-        settings: baseSettings({ theme: "dark", rooms: [{ id: "r1", name: "Salle Origine" }, { id: "r2", name: "Salle Ajoutée" }] })
+        { id: "act-modified", name: "Nouveau Nom" },
+        { id: "act-new", name: "Nouvelle Activité" }
+      ],
+      settings: baseSettings({
+        theme: "dark",
+        rooms: [
+          { id: "r1", name: "Salle Origine" },
+          { id: "r2", name: "Salle Ajoutée" }
+        ]
       })
-    );
-    await flush(800);
+    })
+  );
+  await flush(800);
 
-    const summaryCard = document.getElementById("restore-diff-summary-card");
-    assert.ok(summaryCard);
-    assert.match(summaryCard!.textContent!, /Aperçu des différences/);
-    assert.match(summaryCard!.textContent!, /1 nouvelle\(s\)/);
-    assert.match(summaryCard!.textContent!, /1 modifiée\(s\)/);
-    assert.match(summaryCard!.textContent!, /1 identique\(s\)/);
-    assert.match(summaryCard!.textContent!, /1 non présente\(s\)/);
+  const summaryCard = document.getElementById("restore-diff-summary-card");
+  assert.ok(summaryCard);
+  assert.match(summaryCard!.textContent!, /Aperçu des différences/);
+  assert.match(summaryCard!.textContent!, /1 nouvelle\(s\)/);
+  assert.match(summaryCard!.textContent!, /1 modifiée\(s\)/);
+  assert.match(summaryCard!.textContent!, /1 identique\(s\)/);
+  assert.match(summaryCard!.textContent!, /1 non présente\(s\)/);
 
-    const addedSummaryBadge = document.getElementById("restore-summary-badge-added");
-    const addedDetails = document.getElementById("restore-added-details");
-    assert.ok(addedSummaryBadge);
-    assert.ok(addedDetails);
-    assert.equal(addedDetails!.style.display, "none");
+  const addedSummaryBadge = document.getElementById("restore-summary-badge-added");
+  const addedDetails = document.getElementById("restore-added-details");
+  assert.ok(addedSummaryBadge);
+  assert.ok(addedDetails);
+  assert.equal(addedDetails!.style.display, "none");
 
-    addedSummaryBadge!.click();
-    assert.equal(addedDetails!.style.display, "flex");
-    assert.match(addedDetails!.innerHTML, /Nouvelles activités dans le fichier/);
-    assert.match(addedDetails!.innerHTML, /act-new/);
+  addedSummaryBadge!.click();
+  assert.equal(addedDetails!.style.display, "flex");
+  assert.match(addedDetails!.innerHTML, /Nouvelles activités dans le fichier/);
+  assert.match(addedDetails!.innerHTML, /act-new/);
 
-    const modifiedSummaryBadge = document.getElementById("restore-summary-badge-modified");
-    const modifiedDetails = document.getElementById("restore-modified-details");
-    assert.ok(modifiedSummaryBadge);
-    assert.ok(modifiedDetails);
-    assert.equal(modifiedDetails!.style.display, "none");
+  const modifiedSummaryBadge = document.getElementById("restore-summary-badge-modified");
+  const modifiedDetails = document.getElementById("restore-modified-details");
+  assert.ok(modifiedSummaryBadge);
+  assert.ok(modifiedDetails);
+  assert.equal(modifiedDetails!.style.display, "none");
 
-    modifiedSummaryBadge!.click();
-    assert.equal(modifiedDetails!.style.display, "flex");
-    assert.equal(addedDetails!.style.display, "none");
-    assert.match(modifiedDetails!.innerHTML, /Détail des activités modifiées/);
-    assert.match(modifiedDetails!.innerHTML, /act-modified/);
-    assert.match(modifiedDetails!.innerHTML, /Nouveau Nom/);
-    assert.match(modifiedDetails!.innerHTML, /Ancien Nom/);
+  modifiedSummaryBadge!.click();
+  assert.equal(modifiedDetails!.style.display, "flex");
+  assert.equal(addedDetails!.style.display, "none");
+  assert.match(modifiedDetails!.innerHTML, /Détail des activités modifiées/);
+  assert.match(modifiedDetails!.innerHTML, /act-modified/);
+  assert.match(modifiedDetails!.innerHTML, /Nouveau Nom/);
+  assert.match(modifiedDetails!.innerHTML, /Ancien Nom/);
 
-    const roomBadge = document.getElementById("restore-badge-rooms");
-    assert.ok(roomBadge);
-    assert.match(roomBadge!.textContent!, /Modifié/);
+  const roomBadge = document.getElementById("restore-badge-rooms");
+  assert.ok(roomBadge);
+  assert.match(roomBadge!.textContent!, /Modifié/);
 
-    const roomDetails = document.getElementById("restore-details-rooms");
-    assert.ok(roomDetails);
-    assert.equal(roomDetails!.style.display, "none");
+  const roomDetails = document.getElementById("restore-details-rooms");
+  assert.ok(roomDetails);
+  assert.equal(roomDetails!.style.display, "none");
 
-    // Click badge to toggle details
-    roomBadge!.click();
-    assert.equal(roomDetails!.style.display, "flex");
-    assert.match(roomDetails!.innerHTML, /Nouveau dans le fichier/);
-    assert.match(roomDetails!.innerHTML, /Salle Ajoutée/);
+  // Click badge to toggle details
+  roomBadge!.click();
+  assert.equal(roomDetails!.style.display, "flex");
+  assert.match(roomDetails!.innerHTML, /Nouveau dans le fichier/);
+  assert.match(roomDetails!.innerHTML, /Salle Ajoutée/);
 
-    const customRadio = document.getElementById("restore-mode-custom") as HTMLInputElement;
-    customRadio.click();
-    customRadio.dispatchEvent(new Event("change", { bubbles: true }));
+  const customRadio = document.getElementById("restore-mode-custom") as HTMLInputElement;
+  customRadio.click();
+  customRadio.dispatchEvent(new Event("change", { bubbles: true }));
 
-    const specRadio = document.getElementById("restore-act-select") as HTMLInputElement;
-    specRadio.click();
-    specRadio.dispatchEvent(new Event("change", { bubbles: true }));
+  const specRadio = document.getElementById("restore-act-select") as HTMLInputElement;
+  specRadio.click();
+  specRadio.dispatchEvent(new Event("change", { bubbles: true }));
 
-    const btnAll = document.getElementById("restore-filter-all") as HTMLButtonElement;
-    if (btnAll) btnAll.click();
+  const btnAll = document.getElementById("restore-filter-all") as HTMLButtonElement;
+  if (btnAll) btnAll.click();
 
-    const checklist = document.getElementById("restore-activities-checklist")!;
-    assert.ok(checklist);
-    assert.match(checklist.innerHTML, /Nouveau/);
-    assert.match(checklist.innerHTML, /Modifié \(Nom\)/);
-    assert.match(checklist.innerHTML, /Identique/);
+  const checklist = document.getElementById("restore-activities-checklist")!;
+  assert.ok(checklist);
+  assert.match(checklist.innerHTML, /Nouveau/);
+  assert.match(checklist.innerHTML, /Modifié \(Nom\)/);
+  assert.match(checklist.innerHTML, /Identique/);
 
-    // Click on a modified activity's diff badge to toggle field diff details
-    const modifiedBadge = checklist.querySelector("span[title*='Changements: Nom']") as HTMLElement;
-    assert.ok(modifiedBadge);
+  // Click on a modified activity's diff badge to toggle field diff details
+  const modifiedBadge = checklist.querySelector("span[title*='Changements: Nom']") as HTMLElement;
+  assert.ok(modifiedBadge);
 
-    const detailsContainer = modifiedBadge.closest("div")?.querySelector("div") as HTMLElement;
-    assert.ok(detailsContainer);
+  const detailsContainer = modifiedBadge.closest("div")?.querySelector("div") as HTMLElement;
+  assert.ok(detailsContainer);
 
-    const initialDisplay = detailsContainer.style.display;
-    modifiedBadge.click();
-    assert.equal(detailsContainer.style.display, initialDisplay === "flex" ? "none" : "flex");
-    assert.match(detailsContainer.innerHTML, /Changements comparés/);
-    assert.match(detailsContainer.innerHTML, /Nouveau Nom/);
-    assert.match(detailsContainer.innerHTML, /Ancien Nom/);
+  const initialDisplay = detailsContainer.style.display;
+  modifiedBadge.click();
+  assert.equal(detailsContainer.style.display, initialDisplay === "flex" ? "none" : "flex");
+  assert.match(detailsContainer.innerHTML, /Changements comparés/);
+  assert.match(detailsContainer.innerHTML, /Nouveau Nom/);
+  assert.match(detailsContainer.innerHTML, /Ancien Nom/);
 });
 
 export {};
 
-
-
-
+test("sample backup restores once and selects its fiscal period", async () => {
+  const { createDemoState } = await import("../../demo/fixtures.ts");
+  const sample = createDemoState();
+  setAppState({ settings: baseSettings(), activities: [], favorites: [], selected_year: "2025-2026", selected_quarters: [1] });
+  let confirmations = 0;
+  (globalThis as any).confirm = () => {
+    confirmations += 1;
+    return true;
+  };
+  handleJsonBackupFile(makeFile(sample));
+  await flush();
+  const submit = document.getElementById("restore-options-modal-submit") as HTMLButtonElement;
+  submit.click();
+  assert.equal(confirmations, 1, "One click must only request one confirmation");
+  assert.equal(submit.disabled, true, "Disable repeated submissions while saving");
+  await flush(1000);
+  assert.equal(appState.activities.length, 168);
+  assert.equal(appState.selected_year, "2026-2027");
+  assert.deepEqual(appState.selected_quarters, [1, 2, 3, 4]);
+  const persisted = await getAppStateFromDb();
+  assert.equal(persisted?.activities.length, 168);
+  assert.equal(persisted?.selected_year, "2026-2027");
+});

@@ -26,7 +26,7 @@ window.addEventListener("unhandledrejection", e => {
 // layer to Firestore, then loads the shared data before <App /> is rendered.
 async function loadSharedDataForUser(user: User, role: UserRole): Promise<void> {
   setSignedInUserRole(role);
-  enableCloudMode({ uid: user.uid, email: user.email || "" });
+  enableCloudMode({ uid: user.uid, email: user.email || "", role });
   await loadDatabase();
   applyTheme(getTheme() || "dark");
 }

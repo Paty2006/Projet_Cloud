@@ -1,0 +1,68 @@
+.demo-shell {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+.demo-banner {
+  min-height: 54px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 24px;
+  border-bottom: 1px solid var(--border-color);
+  background: var(--bg-card);
+  font-size: 12px;
+}
+.demo-banner strong {
+  color: var(--primary);
+  margin-right: 12px;
+}
+.demo-banner span {
+  color: var(--text-secondary);
+}
+.demo-controls {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.demo-controls select,
+.demo-controls button {
+  min-height: 32px;
+  border: 1px solid var(--border-color);
+  border-radius: 7px;
+  background: var(--bg-main);
+  color: var(--text-primary);
+  padding: 5px 10px;
+  font: inherit;
+}
+.demo-controls button {
+  cursor: pointer;
+}
+.demo-shell > .app-container {
+  flex: 1;
+  min-height: 0;
+  height: auto;
+}
+@media (min-width: 901px) {
+  .demo-shell .sidebar {
+    top: 68px;
+  }
+}
+@media (max-width: 900px) {
+  .demo-banner {
+    align-items: flex-start;
+    flex-wrap: wrap;
+    padding: 12px 16px;
+  }
+  .demo-banner span {
+    display: none;
+  }
+  .demo-controls {
+    flex-wrap: wrap;
+  }
+  .demo-controls label {
+    display: none;
+  }
+}

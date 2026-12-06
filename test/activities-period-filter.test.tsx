@@ -14,7 +14,7 @@ test.after(() => dom.window.close());
 };
 
 import React from "react";
-import { render, cleanup, fireEvent, act } from "@testing-library/react";
+import { render, cleanup, fireEvent, act, waitFor } from "@testing-library/react";
 import { setAppState, appState, notifyAppStateChange } from "../src/state/state.ts";
 import { ActivitiesView } from "../src/components/activities/ActivitiesView.tsx";
 import { PeriodSelector } from "../src/components/layout/PeriodSelector.tsx";
@@ -106,10 +106,10 @@ test("ActivitiesView updates filtered list when fiscal year in PeriodSelector ch
   const select = document.getElementById("top-fiscal-year") as HTMLSelectElement;
   fireEvent.change(select, { target: { value: "2024-2025" } });
 
-  await new Promise(r => setTimeout(r, 50));
-
-  assert.ok(getByText("Concert 2024"));
-  assert.equal(queryByText("Concert 2025"), null);
+  await waitFor(() => {
+    assert.ok(getByText("Concert 2024"));
+    assert.equal(queryByText("Concert 2025"), null);
+  }, { timeout: 3000 });
 });
 
 test("ActivitiesView filters activities by selected quarters", async () => {
@@ -155,10 +155,8 @@ test("ActivitiesView updates when toggling quarters in PeriodSelector", async ()
   const q2Btn = document.querySelector('.quarter-toggle[data-q="2"]') as HTMLElement;
   fireEvent.click(q2Btn);
 
-  await new Promise(r => setTimeout(r, 50));
-
   assert.ok(getByText("Activité Q1"));
-  assert.ok(getByText("Activité Q2"));
+  await waitFor(() => assert.ok(getByText("Activité Q2")), { timeout: 3000 });
 });
 
 test("ActivitiesView matches activity using first reservation slot date if date_start is missing", () => {

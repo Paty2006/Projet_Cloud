@@ -56,9 +56,9 @@ export function ExcelExportColumnsTab({
 }) {
   return (
     <>
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
+      <div className="excel-section-heading">
         <h4 className="excel-section-title" style={{ margin: 0 }}>
-          📊 Sélection des colonnes du tableau
+          Sélection des colonnes du tableau
         </h4>
         <div>
           <button type="button" className="btn btn-secondary btn-sm" onClick={() => onSetAllColumns(true)}>
@@ -80,9 +80,9 @@ export function ExcelExportColumnsTab({
       </div>
 
       <div className="excel-form-section" style={{ marginTop: 16 }}>
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10 }}>
+        <div className="excel-section-heading">
           <h4 className="excel-section-title" style={{ margin: 0 }}>
-            💰 Comptes GL à inclure
+            Comptes GL à inclure
           </h4>
           <div>
             <button type="button" className="btn btn-secondary btn-sm" onClick={() => onSetAllAccounts(true)}>
@@ -110,7 +110,7 @@ export function ExcelExportColumnsTab({
       </div>
 
       <div className="excel-form-section" style={{ marginTop: 16 }}>
-        <h4 className="excel-section-title">📁 Configuration du classeur</h4>
+        <h4 className="excel-section-title">Configuration du classeur</h4>
         <div className="excel-grid-2">
           <label className="excel-chk-item">
             <input type="checkbox" checked={sheets.includeTotalRow} onChange={e => onPatchSheets({ includeTotalRow: e.target.checked })} />

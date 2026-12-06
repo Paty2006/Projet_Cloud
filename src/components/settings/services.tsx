@@ -3,7 +3,7 @@ import { saveDatabaseOrRollback, getActiveServiceRate } from "../../state/state.
 import { getServices, setServices, addService, replaceServiceAt, removeServiceById } from "../../state/settings-repository.ts";
 import { showToast, generateUid, newRateVersionRow } from "../../utils/utils.ts";
 import { requireNonEmpty } from "../../utils/validation.ts";
-import { DeleteIcon, Modal, TarifsEditor, TarifRow } from "./common.tsx";
+import { activateSettingsRow, DeleteIcon, Modal, TarifsEditor, TarifRow } from "./common.tsx";
 
 export function ServicesPanel({ active, openModal, bump }: { active: boolean; openModal: (id: string | null) => void; bump: () => void }) {
   const services = getServices() || [];
@@ -22,11 +22,7 @@ export function ServicesPanel({ active, openModal, bump }: { active: boolean; op
     <div id="panel-services" className={`settings-panel${active ? " active" : ""}`}>
       <div className="settings-panel-header">
         <h3 className="settings-panel-title">Gestion des Équipements</h3>
-        <button
-          className="btn btn-primary btn-secondary"
-          style={{ padding: "6px 12px", fontSize: "0.8rem" }}
-          onClick={() => openModal(null)}
-        >
+        <button className="btn btn-primary" style={{ padding: "6px 12px", fontSize: "0.8rem" }} onClick={() => openModal(null)}>
           + Ajouter un équipement
         </button>
       </div>
@@ -37,7 +33,14 @@ export function ServicesPanel({ active, openModal, bump }: { active: boolean; op
           const unit = svc.type === "hourly" ? "$ / heure" : "$";
           const tarifNote = tarifs.length > 1 ? ` (${tarifs.length} tarifs)` : "";
           return (
-            <div key={svc.id} className="settings-list-item" onClick={() => openModal(svc.id)}>
+            <div
+              key={svc.id}
+              className="settings-list-item"
+              role="button"
+              tabIndex={0}
+              onKeyDown={activateSettingsRow}
+              onClick={() => openModal(svc.id)}
+            >
               <div className="settings-list-item-info">
                 <span className="settings-list-item-code" style={{ fontFamily: "inherit" }}>
                   {svc.name}

@@ -25,8 +25,7 @@ export function PricingGridParametersStep({
 }) {
   return (
     <div
-      className="form-group"
-      style={{ position: "relative", padding: 14, border: "1px solid var(--border-color)", borderRadius: "var(--radius-md)", background: "var(--bg-card)" }}
+      className="form-group pricing-step"
     >
       <div className="distribution-header" style={{ marginBottom: 10, display: "flex", justifyContent: "space-between", alignItems: "center" }}>
         <span className="field-label" style={{ fontSize: "0.85rem", fontWeight: 600, display: "flex", alignItems: "center", gap: 6 }}>
@@ -74,7 +73,7 @@ export function PricingGridParametersStep({
           }}
         >
           <div style={{ marginBottom: 4 }}>
-            <strong style={{ color: "var(--primary)" }}>💡 Aide : Configurations / Événements</strong>
+            <strong style={{ color: "var(--primary)" }}>Aide : Configurations / Événements</strong>
           </div>
           <p style={{ margin: 0 }}>
             Représentent l'usage ou l'agencement de la salle (ex: <em>Spectacle</em>, <em>Réunion</em>, <em>Réception</em>,{" "}
@@ -88,7 +87,7 @@ export function PricingGridParametersStep({
       )}
 
       {parameters.length === 0 ? (
-        <div style={{ color: "var(--text-muted)", fontSize: "0.8rem", textAlign: "center", padding: "16px 0", border: "1px dashed var(--border-color)", borderRadius: "var(--radius-sm)" }}>
+        <div style={{ color: "var(--text-muted)", fontSize: "0.8rem", textAlign: "center", padding: "16px 0" }}>
           Aucun élément défini. Cliquez sur "+ Ajouter" (ex: Spectacle, Réunion, Demi-parterre).
         </div>
       ) : (

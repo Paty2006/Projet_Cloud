@@ -3,77 +3,110 @@ import { GlobalSearch } from "./GlobalSearch.tsx";
 import { QuickAccess } from "./QuickAccess.tsx";
 import { PeriodSelector } from "./PeriodSelector.tsx";
 import { NAV_ITEMS } from "./Sidebar.tsx";
+import { showToast } from "../../utils/utils.ts";
+import { canAccessView, getCurrentUserRole } from "../../state/permissions.ts";
 
 interface HeaderProps {
   currentView: string;
   onSelectView: (view: string) => void;
-  onOpenMobileNav?: () => void;
-  isMobileNavOpen?: boolean;
 }
 
-export const Header: React.FC<HeaderProps> = ({ currentView, onSelectView, onOpenMobileNav, isMobileNavOpen = false }) => {
+export const Header: React.FC<HeaderProps> = ({
+  currentView,
+  onSelectView
+}) => {
+  const [exporting, setExporting] = React.useState(false);
+  const canEdit = canAccessView("activities", getCurrentUserRole());
+  const hasPeriod = ["dashboard", "activities", "validation", "account-report"].includes(currentView);
+  const hasCreation = ["dashboard", "activities"].includes(currentView);
+  const exportExcel = async () => {
+    if (exporting) return;
+    setExporting(true);
+    try {
+      const module = await import("../../services/backup/index.ts");
+      await module.exportToExcel();
+    } catch {
+      showToast("Impossible d’ouvrir l’export Excel. Réessayez.", "error");
+    } finally {
+      setExporting(false);
+    }
+  };
   const currentLabel = React.useMemo(() => {
     const item = NAV_ITEMS.find(n => n.id === currentView);
-    return item ? item.label : "Application";
+    return currentView === "preferences" ? "Réglages" : item ? item.label : "Application";
   }, [currentView]);
 
   return (
-    <header className="top-bar">
+    <header
+      className="top-bar"
+      data-view={currentView}
+    >
       {/* Row 1: View Title on Left, Global Search & Quick Access on Right */}
       <div className="top-bar-row">
         <div className="top-bar-title-group">
-          {/* Only visible on narrow screens, where the sidebar is hidden off-canvas. */}
-          <button
-            type="button"
-            className="mobile-nav-btn"
-            aria-label="Ouvrir le menu"
-            aria-controls="app-sidebar"
-            aria-expanded={isMobileNavOpen}
-            onClick={onOpenMobileNav}
-          >
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M3 18h18v-2H3v2zm0-5h18v-2H3v2zm0-7v2h18V6H3z" />
-            </svg>
-          </button>
-          <h1 id="view-title" className="top-bar-title" style={{ margin: 0 }}>
-            {currentLabel}
-          </h1>
+          <div>
+            <h1 id="view-title" tabIndex={-1} className="top-bar-title" style={{ margin: 0 }}>
+              {currentLabel}
+            </h1>
+          </div>
         </div>
         <div className="top-bar-actions" style={{ display: "flex", alignItems: "center", gap: "12px" }}>
           <GlobalSearch onSelectView={onSelectView} />
-          <QuickAccess onSelectView={onSelectView} />
+          <div className="header-secondary">
+            <QuickAccess onSelectView={onSelectView} />
+          </div>
         </div>
       </div>
 
       {/* Row 2: Period Selector on Left, Quick Action Buttons on Right */}
-      <div className="top-bar-row" style={{ marginTop: "4px" }}>
+      <div className="top-bar-row context-toolbar" hidden={!hasPeriod}>
         <PeriodSelector />
         <div className="top-bar-actions" style={{ display: "flex", alignItems: "center", gap: "8px" }}>
           <button
             type="button"
-            className="btn btn-secondary btn-compact"
+            className="btn btn-secondary btn-compact header-secondary"
             id="quick-export-excel"
+            hidden={currentView !== "activities"}
             title="Exporter au format Excel"
-            onClick={() => import("../../services/backup/index.ts").then(m => m.exportToExcel())}
+            aria-label="Exporter au format Excel"
+            onClick={exportExcel}
+            disabled={exporting}
+            aria-busy={exporting}
             style={{ padding: "7px 10px" }}
           >
-            <svg viewBox="0 0 24 24" style={{ width: "16px", height: "16px", fill: "currentColor" }}>
-              <path d="M19.35 10.04C18.67 6.59 15.64 4 12 4 9.11 4 6.6 5.64 5.35 8.04 2.34 8.36 0 10.91 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96zM17 13l-5 5-5-5h3V9h4v4h3z" />
-            </svg>
+            {exporting ? (
+              <span className="button-spinner" aria-hidden="true" />
+            ) : (
+              <svg viewBox="0 0 24 24" aria-hidden="true" style={{ width: "16px", height: "16px", fill: "currentColor" }}>
+                <path d="M19.35 10.04C18.67 6.59 15.64 4 12 4 9.11 4 6.6 5.64 5.35 8.04 2.34 8.36 0 10.91 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96zM17 13l-5 5-5-5h3V9h4v4h3z" />
+              </svg>
+            )}
+            <span>Exporter</span>
           </button>
 
-          <button type="button" className="btn btn-secondary btn-compact" id="add-estimation-btn-quick" title="Créer une estimation rapide">
-            Estimation
-          </button>
+          {canEdit && (
+            <>
+              <button
+                type="button"
+                className="btn btn-secondary btn-compact header-secondary"
+                id="add-estimation-btn-quick"
+                hidden={currentView !== "activities"}
+                title="Créer une estimation rapide"
+              >
+                Estimation
+              </button>
 
-          <button
-            type="button"
-            className="btn btn-primary btn-compact"
-            id="add-activity-btn-quick"
-            title="Créer une nouvelle activité (Soumission)"
-          >
-            + <span className="btn-label-long">Nouvelle </span>Activité
-          </button>
+              <button
+                type="button"
+                className="btn btn-primary btn-compact"
+                id="add-activity-btn-quick"
+                hidden={!hasCreation}
+                title="Créer une nouvelle activité (Soumission)"
+              >
+                + <span className="btn-label-long">Nouvelle </span>Activité
+              </button>
+            </>
+          )}
         </div>
       </div>
     </header>

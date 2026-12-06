@@ -27,7 +27,7 @@ const HELP_SECTIONS = [
           </ul>
         </li>
         <li>
-          Toutes vos modifications sont enregistrées automatiquement en temps réel. Vous pouvez fermer le tiroir à tout moment sans perte de données.
+          Les modifications sont enregistrées automatiquement. Attendez l’indication « Enregistré » avant de fermer la fiche. Si un conflit ou une erreur apparaît, suivez le message affiché. La version partagée nécessite une connexion Internet.
         </li>
       </ol>
       <p style="margin-top: 12px; padding: 10px; background: var(--bg-main); border-left: 3px solid var(--primary); border-radius: var(--radius-sm); font-size: 0.82rem;">

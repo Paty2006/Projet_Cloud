@@ -12,10 +12,12 @@
  * While apiKey is left empty the app falls back to its original local-only mode (IndexedDB on
  * this computer, no login), so the project still runs before Firebase is wired up.
  */
+export const firebaseEmulatorsEnabled = (import.meta as any).env?.DEV === true && (import.meta as any).env?.VITE_FIREBASE_EMULATORS === "1";
+
 export const firebaseConfig = {
   apiKey: "AIzaSyDdqwxnMvc1J-18LGX-QJZeZKE81USKMgs",
   authDomain: "outil-marie-examen.firebaseapp.com",
-  projectId: "outil-marie-examen",
+  projectId: firebaseEmulatorsEnabled ? "demo-outil-marie" : "outil-marie-examen",
   storageBucket: "outil-marie-examen.firebasestorage.app",
   messagingSenderId: "598644670237",
   appId: "1:598644670237:web:daf98a7e4cc75f72cf6bf4"
@@ -24,6 +26,6 @@ export const firebaseConfig = {
 export function isFirebaseConfigured(): boolean {
   // Development escape hatch: `VITE_LOCAL_ONLY=1 npm run dev` runs the app in local-only mode
   // (IndexedDB, no login), to try changes without touching the team's shared data.
-  if ((import.meta as any).env?.VITE_LOCAL_ONLY === "1") return false;
+  if ((import.meta as any).env?.DEV && !firebaseEmulatorsEnabled && (import.meta as any).env?.VITE_LOCAL_ONLY === "1") return false;
   return firebaseConfig.apiKey.trim() !== "" && firebaseConfig.projectId.trim() !== "";
 }
