@@ -1,0 +1,59 @@
+@media (prefers-reduced-motion: no-preference) {
+  .occupation-split > span { transition: width 550ms cubic-bezier(.2,.7,.2,1); }
+  button, [role="button"], .staff-toggle-pill { transition: background-color 160ms ease, color 160ms ease, scale 120ms ease; }
+  button:active:not(:disabled), [role="button"]:active, .staff-toggle-pill:active { scale: .97; }
+}
+button:focus-visible, [role="button"]:focus-visible, select:focus-visible, summary:focus-visible {
+  outline: 2px solid var(--primary); outline-offset: 3px;
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+}
+
+
+// The same surface motion serves mounted React dialogs and persistent legacy dialogs.
+// Individual scale/translate preserve their desktop centering transform.
+:root {
+  --surface-open-duration: 250ms;
+  --surface-close-duration: 150ms;
+  --workspace-motion-ease: cubic-bezier(.22, 1, .36, 1);
+}
+.modal, .drawer {
+  --surface-enter-scale: .97;
+  --surface-enter-offset: 8px;
+  visibility: hidden;
+  scale: var(--surface-enter-scale);
+  translate: 0 var(--surface-enter-offset);
+  transition: opacity var(--surface-close-duration) ease,
+    scale var(--surface-close-duration) var(--workspace-motion-ease),
+    translate var(--surface-close-duration) var(--workspace-motion-ease);
+}
+.modal.active, .drawer.active { visibility: visible; scale: 1; translate: 0 0; }
+.modal-backdrop, .drawer-backdrop { transition: opacity 150ms ease; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .modal.active, .drawer.active {
+    animation: workspace-surface-enter var(--surface-open-duration) var(--workspace-motion-ease);
+  }
+  .modal-backdrop.active, .drawer-backdrop.active { animation: workspace-backdrop-enter 180ms ease; }
+  .settings-panel.active, .activity-tab-panel.active {
+    animation: workspace-panel-enter 180ms var(--workspace-motion-ease);
+  }
+}
+@keyframes workspace-surface-enter {
+  from { opacity: 0; scale: var(--surface-enter-scale); translate: 0 var(--surface-enter-offset); }
+  to { opacity: 1; scale: 1; translate: 0 0; }
+}
+@keyframes workspace-backdrop-enter { from { opacity: 0; } to { opacity: 1; } }
+@keyframes workspace-panel-enter {
+  from { opacity: 0; translate: 0 4px; }
+  to { opacity: 1; translate: 0 0; }
+}
+@media (max-width: 640px) {
+  .modal, .drawer { --surface-enter-scale: 1; --surface-enter-offset: 16px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .modal, .drawer { scale: 1; translate: none; transition: none; }
+  .modal.active, .drawer.active, .modal-backdrop.active, .drawer-backdrop.active,
+  .settings-panel.active, .activity-tab-panel.active { animation: none; }
+}

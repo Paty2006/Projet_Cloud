@@ -177,7 +177,7 @@ export const ExcelExportModal: React.FC = () => {
             </h3>
             <p className="modal-subtitle">Configurez le rapport Excel, appliquez un préréglage ou utilisez le format standard.</p>
           </div>
-          <button type="button" className="btn-icon" title="Fermer (Échap)" onClick={close}>
+          <button type="button" className="btn-icon" title="Fermer (Échap)" aria-label="Fermer" onClick={close}>
             ✕
           </button>
         </div>
@@ -210,14 +210,14 @@ export const ExcelExportModal: React.FC = () => {
                   className={`excel-export-tab-btn ${activeTab === "filters" ? "active" : ""}`}
                   onClick={() => setActiveTab("filters")}
                 >
-                  🔍 Filtres d'activités
+                  Filtres d'activités
                 </button>
                 <button
                   type="button"
                   className={`excel-export-tab-btn ${activeTab === "columns" ? "active" : ""}`}
                   onClick={() => setActiveTab("columns")}
                 >
-                  📋 Colonnes &amp; Contenu
+                  Colonnes &amp; Contenu
                 </button>
               </div>
 
@@ -252,7 +252,7 @@ export const ExcelExportModal: React.FC = () => {
 
           {/* Live Counter Bar */}
           <div className="excel-live-counter">
-            📊 <strong>{filteredCount}</strong> activité(s) sélectionnée(s) sur <strong>{totalActivities}</strong> au total
+            <strong>{filteredCount}</strong> activité(s) sélectionnée(s) sur <strong>{totalActivities}</strong> au total
           </div>
         </div>
 

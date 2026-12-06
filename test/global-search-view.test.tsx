@@ -171,7 +171,7 @@ test("clicking a result clears the query, closes the panel and navigates", () =>
 
   assert.equal(selectedView, "settings");
   assert.equal(input.value, "");
-  assert.equal(container.querySelector("#global-search-results"), null);
+  assert.equal(container.querySelector("#global-search-results") === null, true);
 });
 
 test("focusing a non-empty search reopens the results, outside click and Escape close them", () => {
@@ -198,3 +198,20 @@ test("focusing a non-empty search reopens the results, outside click and Escape 
 });
 
 export {};
+
+test("search results support keyboard traversal and Escape restores the input", () => {
+  setAppState(baseState({ activities: [makeActivity(), makeActivity({ id: "A2", name: "Gala hiver" })] }));
+  const { container } = render(<GlobalSearch onSelectView={() => {}} />);
+  const input = container.querySelector<HTMLInputElement>("#global-search-input")!;
+  typeQuery(input, "Gala");
+  const buttons = container.querySelectorAll<HTMLButtonElement>("button.global-search-result");
+  assert.equal(buttons.length, 2);
+  act(() => input.focus());
+  fireEvent.keyDown(input, { key: "ArrowDown" });
+  assert.equal(document.activeElement, buttons[0]);
+  fireEvent.keyDown(buttons[0], { key: "ArrowDown" });
+  assert.equal(document.activeElement, buttons[1]);
+  fireEvent.keyDown(buttons[1], { key: "Escape" });
+  assert.equal(document.activeElement, input);
+  assert.equal(container.querySelector("#global-search-results"), null);
+});

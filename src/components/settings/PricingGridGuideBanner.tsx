@@ -25,6 +25,7 @@ export function PricingGridGuideBanner({ rateType }: { rateType: "daily" | "hour
           background: "var(--bg-card)",
           color: "var(--text-secondary)"
         }}
+        aria-expanded={showHelp}
         onClick={() => setShowHelp(!showHelp)}
       >
         <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" style={{ color: "var(--primary)", flexShrink: 0 }}>
@@ -38,16 +39,13 @@ export function PricingGridGuideBanner({ rateType }: { rateType: "daily" | "hour
           className="pricing-help-content"
           style={{
             marginTop: 10,
-            padding: 14,
-            background: "var(--primary-light)",
-            borderLeft: "4px solid var(--primary)",
-            borderRadius: "var(--radius-sm)",
+            paddingBlock: 12,
             fontSize: "0.8rem",
             color: "var(--text-secondary)",
             lineHeight: 1.5
           }}
         >
-          <p style={{ fontWeight: 600, color: "var(--text-primary)", marginBottom: 6 }}>💡 Guide rapide pour la grille tarifaire :</p>
+          <p style={{ fontWeight: 600, color: "var(--text-primary)", marginBottom: 6 }}>Guide rapide pour la grille tarifaire</p>
           <ul style={{ paddingLeft: 18, margin: 0, display: "flex", flexDirection: "column", gap: 6 }}>
             <li>
               <strong>Gestion des versions :</strong> Les tarifs peuvent évoluer dans le temps. Le système sélectionne la version active
@@ -76,7 +74,7 @@ export function PricingGridGuideBanner({ rateType }: { rateType: "daily" | "hour
               lineHeight: 1.4
             }}
           >
-            💡 <strong>Recommandation :</strong> S'il n'y a pas de configuration ou de type d'événement particulier pour cette salle, nous
+            <strong>Recommandation :</strong> S'il n'y a pas de configuration ou de type d'événement particulier pour cette salle, nous
             vous recommandons de créer une seule ligne nommée <em>"Tarif unique"</em> ou <em>"Standard"</em>.
           </div>
         </div>

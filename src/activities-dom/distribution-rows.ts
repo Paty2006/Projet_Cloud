@@ -1,3 +1,4 @@
+import { labelRowFields } from "./row-labels.ts";
 /**
  * activities-distribution-rows.ts - Adds a GL distribution row to the activity form.
  * Split out of activities-financials.ts (see that file for the rest of the module's history).
@@ -37,6 +38,7 @@ function addDistributionRow(accountCode = "", amount = 0, reference = "", detail
 
   // Attach listeners
   const newRow = elById(rowId);
+  labelRowFields(newRow, {".dist-account-select-wrapper": "Compte de revenus", ".dist-amount-input": "Montant ($)", ".dist-reference-input": "Facture, RI ou encaissement", ".dist-details-input": "Détails"});
   newRow.querySelector(".delete-dist-row-btn")!.addEventListener("click", () => {
     const amt = parseFloat(newRow.querySelector<HTMLInputElement>(".dist-amount-input")!.value) || 0;
     const acc = newRow.querySelector<HTMLInputElement>(".dist-account-select-wrapper .searchable-select-value")?.value || "";

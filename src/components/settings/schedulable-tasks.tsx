@@ -11,7 +11,7 @@ import {
   removeSchedulableTaskById
 } from "../../state/settings-repository.ts";
 import { showToast, generateUid } from "../../utils/utils.ts";
-import { DeleteIcon, Modal } from "./common.tsx";
+import { activateSettingsRow, DeleteIcon, Modal } from "./common.tsx";
 import type { TaskCondition, ConditionGroup, SchedulableTask } from "../../state/store.ts";
 
 const CONDITION_FIELDS: { value: string; label: string; type: "select" | "number" }[] = [
@@ -101,21 +101,12 @@ function newGroup(): ConditionGroup {
 }
 
 function AndOrToggle({ value, onChange }: { value: "AND" | "OR"; onChange: (v: "AND" | "OR") => void }) {
-  const btnStyle = (active: boolean) => ({
-    padding: "4px 10px",
-    fontSize: "0.75rem",
-    borderRadius: 4,
-    border: "1px solid var(--border)",
-    background: active ? "var(--accent, #4f46e5)" : "transparent",
-    color: active ? "#fff" : "var(--text-secondary)",
-    cursor: "pointer"
-  });
   return (
-    <div style={{ display: "inline-flex", gap: 4 }}>
-      <button type="button" style={btnStyle(value === "AND")} onClick={() => onChange("AND")}>
+    <div className="condition-logic" role="group" aria-label="Combinaison des conditions">
+      <button type="button" className="btn condition-logic-button" aria-pressed={value === "AND"} onClick={() => onChange("AND")}>
         ET (toutes)
       </button>
-      <button type="button" style={btnStyle(value === "OR")} onClick={() => onChange("OR")}>
+      <button type="button" className="btn condition-logic-button" aria-pressed={value === "OR"} onClick={() => onChange("OR")}>
         OU (au moins une)
       </button>
     </div>
@@ -145,11 +136,7 @@ export function SchedulableTasksPanel({
     <div id="panel-schedulable-tasks" className={`settings-panel${active ? " active" : ""}`}>
       <div className="settings-panel-header">
         <h3 className="settings-panel-title">Tâches programmables</h3>
-        <button
-          className="btn btn-primary btn-secondary"
-          style={{ padding: "6px 12px", fontSize: "0.8rem" }}
-          onClick={() => openModal(null)}
-        >
+        <button className="btn btn-primary" style={{ padding: "6px 12px", fontSize: "0.8rem" }} onClick={() => openModal(null)}>
           + Ajouter une tâche programmable
         </button>
       </div>
@@ -159,7 +146,14 @@ export function SchedulableTasksPanel({
       </p>
       <div className="settings-list">
         {tasks.map(t => (
-          <div key={t.id} className="settings-list-item" onClick={() => openModal(t.id)}>
+          <div
+            key={t.id}
+            className="settings-list-item"
+            role="button"
+            tabIndex={0}
+            onKeyDown={activateSettingsRow}
+            onClick={() => openModal(t.id)}
+          >
             <div className="settings-list-item-info">
               <span className="settings-list-item-desc">{t.description}</span>
               <span style={{ display: "block", fontSize: "0.78rem", color: "var(--text-secondary)", marginTop: 2 }}>{taskSummary(t)}</span>
@@ -288,7 +282,7 @@ export function SchedulableTaskModal({ id, onClose, bump }: { id: string | null 
                 <AndOrToggle value={groupsLogic} onChange={setGroupsLogic} />
               </div>
             )}
-            <div style={{ border: "1px solid var(--border)", borderRadius: 6, padding: 10, marginBottom: 8 }}>
+            <div className="condition-group">
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
                 <AndOrToggle value={group.logic} onChange={logic => updateGroup(group.id, { logic })} />
                 {groups.length > 1 && (

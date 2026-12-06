@@ -1,3 +1,4 @@
+import { resetPageScroll } from "../layout/page-scroll.ts";
 import React, { useState, useMemo, useEffect } from "react";
 import { useAppState, saveDatabase, getFavorites, setFavorites } from "../../state/state.ts";
 import { getActivityById } from "../../state/activities-repository.ts";
@@ -35,6 +36,14 @@ export const ActivitiesView: React.FC = () => {
   const [sortOrder, setSortOrder] = useState<"asc" | "desc">(() => savedState.sortOrder || "desc");
   const [page, setPage] = useState<number>(() => savedState.page || 1);
   const [pageSize, setPageSize] = useState<number>(() => savedState.pageSize || 10);
+  const [showDetails, setShowDetails] = useState(false);
+  const listRef = React.useRef<HTMLDivElement>(null);
+
+  const goToPage = (next: number) => {
+    setPage(next);
+    const viewport = listRef.current?.closest(".view-container");
+    resetPageScroll(viewport);
+  };
 
   // Save UI state to localStorage on changes
   useEffect(() => {
@@ -80,10 +89,7 @@ export const ActivitiesView: React.FC = () => {
 
   // Active filters check for reset button
   const hasActiveFilters =
-    searchQuery.trim().length > 0 ||
-    selectedSalles.length > 0 ||
-    selectedClientTypes.length > 0 ||
-    selectedStatuses.length > 0;
+    searchQuery.trim().length > 0 || selectedSalles.length > 0 || selectedClientTypes.length > 0 || selectedStatuses.length > 0;
 
   const handleResetFilters = () => {
     setSearchQuery("");
@@ -107,26 +113,18 @@ export const ActivitiesView: React.FC = () => {
         act.name.toLowerCase().includes(query) ||
         (act.responsable || "").toLowerCase().includes(query) ||
         (act.distributions || []).some(
-          (d: any) =>
-            (d.account_code || "").toLowerCase().includes(query) ||
-            (d.reference || "").toLowerCase().includes(query)
+          (d: any) => (d.account_code || "").toLowerCase().includes(query) || (d.reference || "").toLowerCase().includes(query)
         ) ||
-        (act.bar_revenue_lines || []).some((b: any) =>
-          (b.receipt_number || "").toLowerCase().includes(query)
-        );
+        (act.bar_revenue_lines || []).some((b: any) => (b.receipt_number || "").toLowerCase().includes(query));
 
       // Salle filter
-      const matchesSalle =
-        selectedSalles.length === 0 ||
-        (act.reservations || []).some((r: any) => selectedSalles.includes(r.room_name));
+      const matchesSalle = selectedSalles.length === 0 || (act.reservations || []).some((r: any) => selectedSalles.includes(r.room_name));
 
       // Client type filter
-      const matchesClientType =
-        selectedClientTypes.length === 0 || selectedClientTypes.includes(act.client_type);
+      const matchesClientType = selectedClientTypes.length === 0 || selectedClientTypes.includes(act.client_type);
 
       // Status filter
-      const matchesStatus =
-        selectedStatuses.length === 0 || selectedStatuses.includes(act.state);
+      const matchesStatus = selectedStatuses.length === 0 || selectedStatuses.includes(act.state);
 
       // Period filter
       let matchesPeriod = false;
@@ -140,18 +138,12 @@ export const ActivitiesView: React.FC = () => {
         } else {
           const fy = getFiscalYear(firstSlotDate);
           const q = getQuarterNumber(firstSlotDate);
-          matchesPeriod =
-            fy === selectedYear &&
-            q !== null &&
-            (selectedQuarters || []).includes(q);
+          matchesPeriod = fy === selectedYear && q !== null && (selectedQuarters || []).includes(q);
         }
       } else {
         const fy = getFiscalYear(act.date_start);
         const q = getQuarterNumber(act.date_start);
-        matchesPeriod =
-          fy === selectedYear &&
-          q !== null &&
-          (selectedQuarters || []).includes(q);
+        matchesPeriod = fy === selectedYear && q !== null && (selectedQuarters || []).includes(q);
       }
 
       return matchesSearch && matchesSalle && matchesClientType && matchesStatus && matchesPeriod;
@@ -225,11 +217,7 @@ export const ActivitiesView: React.FC = () => {
 
   const renderSortIcon = (key: string) => {
     const isActive = sortKey === key;
-    return (
-      <span className={`sort-icon ${isActive ? "active" : ""}`}>
-        {isActive ? (sortOrder === "asc" ? "▲" : "▼") : "↕"}
-      </span>
-    );
+    return <span className={`sort-icon ${isActive ? "active" : ""}`}>{isActive ? (sortOrder === "asc" ? "▲" : "▼") : "↕"}</span>;
   };
 
   // Multi-select Checkbox Handling
@@ -256,12 +244,9 @@ export const ActivitiesView: React.FC = () => {
     });
   };
 
-  const isAllSelectedOnPage =
-    paginatedActivities.length > 0 &&
-    paginatedActivities.every(a => selectedIds.has(a.id));
+  const isAllSelectedOnPage = paginatedActivities.length > 0 && paginatedActivities.every(a => selectedIds.has(a.id));
 
-  const isSomeSelectedOnPage =
-    paginatedActivities.some(a => selectedIds.has(a.id)) && !isAllSelectedOnPage;
+  const isSomeSelectedOnPage = paginatedActivities.some(a => selectedIds.has(a.id)) && !isAllSelectedOnPage;
 
   // Bulk Actions
   const handleBulkDelete = async () => {
@@ -326,18 +311,16 @@ export const ActivitiesView: React.FC = () => {
   };
 
   // Helper for multi-select dropdown toggles
-  const handleToggleMultiSelectOption = (
-    list: string[],
-    setList: React.Dispatch<React.SetStateAction<string[]>>,
-    val: string
-  ) => {
+  const handleToggleMultiSelectOption = (list: string[], setList: React.Dispatch<React.SetStateAction<string[]>>, val: string) => {
     setList(prev => (prev.includes(val) ? prev.filter(item => item !== val) : [...prev, val]));
     setPage(1);
   };
 
   return (
-    <div className="table-card">
+    <div className={`table-card activities-list${showDetails ? " has-detail-columns" : ""}`} ref={listRef}>
       <ActivitiesToolbar
+        showDetails={showDetails}
+        onToggleDetails={() => setShowDetails(value => !value)}
         searchQuery={searchQuery}
         onSearchChange={value => {
           setSearchQuery(value);
@@ -357,127 +340,8 @@ export const ActivitiesView: React.FC = () => {
         onResetFilters={handleResetFilters}
       />
 
-      {/* Table */}
-      <div className="table-responsive">
-        <table>
-          <thead>
-            <tr>
-              <th style={{ width: "22px", paddingLeft: "8px", paddingRight: "2px", textAlign: "center", verticalAlign: "middle" }}>
-                <label htmlFor="activities-select-all" className="sr-only">Tout sélectionner</label>
-                <input
-                  type="checkbox"
-                  id="activities-select-all"
-                  style={{ cursor: "pointer" }}
-                  checked={isAllSelectedOnPage}
-                  ref={el => {
-                    if (el) el.indeterminate = isSomeSelectedOnPage;
-                  }}
-                  onChange={handleToggleSelectAll}
-                />
-              </th>
-              <th className="sortable-th" onClick={() => handleHeaderSort("date_start")}>
-                Date {renderSortIcon("date_start")}
-              </th>
-              <th className="sortable-th" onClick={() => handleHeaderSort("coba")}>
-                COBA COLL. {renderSortIcon("coba")}
-              </th>
-              <th className="sortable-th" onClick={() => handleHeaderSort("name")}>
-                Activité {renderSortIcon("name")}
-              </th>
-              <th className="sortable-th" onClick={() => handleHeaderSort("room_name")}>
-                Salle {renderSortIcon("room_name")}
-              </th>
-              <th className="sortable-th" onClick={() => handleHeaderSort("bar")}>
-                Bar {renderSortIcon("bar")}
-              </th>
-              <th className="sortable-th" onClick={() => handleHeaderSort("hostess")}>
-                Hôtesse {renderSortIcon("hostess")}
-              </th>
-              <th style={{ width: "90px" }}>Dir. technique</th>
-              <th className="sortable-th" onClick={() => handleHeaderSort("reference")}>
-                Facture {renderSortIcon("reference")}
-              </th>
-              <th className="sortable-th" onClick={() => handleHeaderSort("totalRev")}>
-                Revenu {renderSortIcon("totalRev")}
-              </th>
-              <th style={{ width: "160px" }}>État</th>
-            </tr>
-          </thead>
-          <tbody>
-            {paginatedActivities.length === 0 ? (
-              <tr>
-                <td colSpan={11} className="text-center" style={{ color: "var(--text-muted)", padding: "32px" }}>
-                  Aucune activité trouvée. Cliquez sur "+ Nouvelle Activité" pour en créer une.
-                </td>
-              </tr>
-            ) : (
-              paginatedActivities.map(act => (
-                <ActivityRow
-                  key={act.id}
-                  act={act}
-                  isSelected={selectedIds.has(act.id)}
-                  onOpen={openActivityDrawer}
-                  onContextMenu={(e, id) => showActivityContextMenu(e.nativeEvent, id)}
-                  onToggleSelect={handleToggleSelectRow}
-                />
-              ))
-            )}
-          </tbody>
-        </table>
-      </div>
-
-      {/* Pagination Bar */}
-      {totalItems > 0 && (
-        <div className="pagination-bar">
-          <div className="pagination-info">
-            {(currentPage - 1) * pageSize + 1}–{Math.min(currentPage * pageSize, totalItems)} sur {totalItems}
-          </div>
-          <div className="pagination-controls">
-            <button
-              type="button"
-              className="btn-icon pagination-prev"
-              disabled={currentPage <= 1}
-              onClick={() => setPage(prev => Math.max(1, prev - 1))}
-              title="Page précédente"
-            >
-              <svg viewBox="0 0 24 24" style={{ width: "16px", height: "16px", fill: "currentColor" }}>
-                <path d="M15.41 7.41L14 6l-6 6 6 6 1.41-1.41L10.83 12z" />
-              </svg>
-            </button>
-            <span className="pagination-page-label">
-              Page {currentPage} / {totalPages}
-            </span>
-            <button
-              type="button"
-              className="btn-icon pagination-next"
-              disabled={currentPage >= totalPages}
-              onClick={() => setPage(prev => Math.min(totalPages, prev + 1))}
-              title="Page suivante"
-            >
-              <svg viewBox="0 0 24 24" style={{ width: "16px", height: "16px", fill: "currentColor" }}>
-                <path d="M8.59 16.59L10 18l6-6-6-6-1.41 1.41L13.17 12z" />
-              </svg>
-            </button>
-            <select
-              className="select-input pagination-size-select"
-              value={pageSize}
-              onChange={e => {
-                setPageSize(Number(e.target.value));
-                setPage(1);
-              }}
-              title="Lignes par page"
-            >
-              <option value={10}>10 / page</option>
-              <option value={25}>25 / page</option>
-              <option value={50}>50 / page</option>
-              <option value={100}>100 / page</option>
-            </select>
-          </div>
-        </div>
-      )}
-
-      {/* Floating Bulk Actions Bar */}
-      <div className={`bulk-actions-bar ${selectedIds.size > 0 ? "visible" : ""}`}>
+      {/* Selection actions */}
+      <div className={`bulk-actions-bar ${selectedIds.size > 0 ? "visible" : ""}`} hidden={selectedIds.size === 0}>
         <div className="bulk-actions-content">
           <span className="bulk-selected-count">
             {selectedIds.size} activité{selectedIds.size > 1 ? "s" : ""} sélectionnée{selectedIds.size > 1 ? "s" : ""}
@@ -508,27 +372,177 @@ export const ActivitiesView: React.FC = () => {
               </button>
               <div className={`bulk-state-menu ${openDropdown === "bulkState" ? "" : "hidden"}`} onClick={e => e.stopPropagation()}>
                 {ACTIVITY_STATES.map(s => (
-                  <button
-                    key={s.value}
-                    type="button"
-                    className="bulk-state-item"
-                    onClick={() => handleBulkStateChange(s.value)}
-                  >
+                  <button key={s.value} type="button" className="bulk-state-item" onClick={() => handleBulkStateChange(s.value)}>
                     {s.label}
                   </button>
                 ))}
               </div>
             </div>
-            <button
-              type="button"
-              className="btn btn-ghost btn-compact"
-              onClick={() => setSelectedIds(new Set())}
-            >
+            <button type="button" className="btn btn-ghost btn-compact" onClick={() => setSelectedIds(new Set())}>
               Annuler
             </button>
           </div>
         </div>
       </div>
+
+      {/* Table */}
+      <div className="table-responsive">
+        <table>
+          <thead>
+            <tr>
+              <th style={{ width: "22px", paddingLeft: "8px", paddingRight: "2px", textAlign: "center", verticalAlign: "middle" }}>
+                <label htmlFor="activities-select-all" className="sr-only">
+                  Tout sélectionner
+                </label>
+                <input
+                  type="checkbox"
+                  id="activities-select-all"
+                  style={{ cursor: "pointer" }}
+                  checked={isAllSelectedOnPage}
+                  ref={el => {
+                    if (el) el.indeterminate = isSomeSelectedOnPage;
+                  }}
+                  onChange={handleToggleSelectAll}
+                />
+              </th>
+              <th
+                className="sortable-th col-dates"
+                aria-sort={sortKey === "date_start" ? (sortOrder === "asc" ? "ascending" : "descending") : "none"}
+              >
+                <button type="button" className="table-sort-btn" onClick={() => handleHeaderSort("date_start")}>
+                  Date {renderSortIcon("date_start")}
+                </button>
+              </th>
+              <th hidden={!showDetails} className="sortable-th" aria-sort={sortKey === "coba" ? (sortOrder === "asc" ? "ascending" : "descending") : "none"}>
+                <button type="button" className="table-sort-btn" onClick={() => handleHeaderSort("coba")}>
+                  COBA COLL. {renderSortIcon("coba")}
+                </button>
+              </th>
+              <th className="sortable-th col-name" aria-sort={sortKey === "name" ? (sortOrder === "asc" ? "ascending" : "descending") : "none"}>
+                <button type="button" className="table-sort-btn" onClick={() => handleHeaderSort("name")}>
+                  Activité {renderSortIcon("name")}
+                </button>
+              </th>
+              <th className="sortable-th col-rooms" aria-sort={sortKey === "room_name" ? (sortOrder === "asc" ? "ascending" : "descending") : "none"}>
+                <button type="button" className="table-sort-btn" onClick={() => handleHeaderSort("room_name")}>
+                  Salle {renderSortIcon("room_name")}
+                </button>
+              </th>
+              <th hidden={!showDetails} className="sortable-th" aria-sort={sortKey === "bar" ? (sortOrder === "asc" ? "ascending" : "descending") : "none"}>
+                <button type="button" className="table-sort-btn" onClick={() => handleHeaderSort("bar")}>
+                  Bar {renderSortIcon("bar")}
+                </button>
+              </th>
+              <th hidden={!showDetails} className="sortable-th" aria-sort={sortKey === "hostess" ? (sortOrder === "asc" ? "ascending" : "descending") : "none"}>
+                <button type="button" className="table-sort-btn" onClick={() => handleHeaderSort("hostess")}>
+                  Hôtesse {renderSortIcon("hostess")}
+                </button>
+              </th>
+              <th hidden={!showDetails} style={{ width: "90px" }}>Dir. technique</th>
+              <th className="sortable-th col-ref" aria-sort={sortKey === "reference" ? (sortOrder === "asc" ? "ascending" : "descending") : "none"}>
+                <button type="button" className="table-sort-btn" onClick={() => handleHeaderSort("reference")}>
+                  Facture {renderSortIcon("reference")}
+                </button>
+              </th>
+              <th className="sortable-th col-revenue" aria-sort={sortKey === "totalRev" ? (sortOrder === "asc" ? "ascending" : "descending") : "none"}>
+                <button type="button" className="table-sort-btn" onClick={() => handleHeaderSort("totalRev")}>
+                  Revenu {renderSortIcon("totalRev")}
+                </button>
+              </th>
+              <th className="col-state">État</th>
+            </tr>
+          </thead>
+          <tbody>
+            {paginatedActivities.length === 0 ? (
+              <tr>
+                <td colSpan={showDetails ? 11 : 7} className="text-center" style={{ color: "var(--text-muted)", padding: "32px" }}>
+                  <div className="activity-empty-state">
+                    <strong>{hasActiveFilters ? "Aucune activité ne correspond aux filtres" : "Aucune activité pour cette période"}</strong>
+                    <p>
+                      {hasActiveFilters
+                        ? "Essayez une autre recherche ou effacez les filtres."
+                        : "Créez une activité ou choisissez une autre année financière."}
+                    </p>
+                    {hasActiveFilters && (
+                      <button type="button" className="btn btn-secondary" onClick={handleResetFilters}>
+                        Effacer les filtres
+                      </button>
+                    )}
+                  </div>
+                </td>
+              </tr>
+            ) : (
+              paginatedActivities.map(act => (
+                <ActivityRow
+                  key={act.id}
+                  act={act}
+                  showDetails={showDetails}
+                  isSelected={selectedIds.has(act.id)}
+                  onOpen={openActivityDrawer}
+                  onContextMenu={(e, id) => showActivityContextMenu(e.nativeEvent, id)}
+                  onToggleSelect={handleToggleSelectRow}
+                />
+              ))
+            )}
+          </tbody>
+        </table>
+      </div>
+
+      {/* Pagination Bar */}
+      {totalItems > 0 && (
+        <div className="pagination-bar">
+          <div className="pagination-info">
+            {(currentPage - 1) * pageSize + 1}–{Math.min(currentPage * pageSize, totalItems)} sur {totalItems}
+          </div>
+          <div className="pagination-controls">
+            <button
+              type="button"
+              className="btn btn-secondary pagination-prev"
+              disabled={currentPage <= 1}
+              onClick={() => goToPage(Math.max(1, currentPage - 1))}
+              title="Page précédente"
+              aria-label="Page précédente"
+            >
+              <svg viewBox="0 0 24 24" style={{ width: "16px", height: "16px", fill: "currentColor" }}>
+                <path d="M15.41 7.41L14 6l-6 6 6 6 1.41-1.41L10.83 12z" />
+              </svg>
+              Précédent
+            </button>
+            <span className="pagination-page-label">
+              Page {currentPage} / {totalPages}
+            </span>
+            <button
+              type="button"
+              className="btn btn-secondary pagination-next"
+              disabled={currentPage >= totalPages}
+              onClick={() => goToPage(Math.min(totalPages, currentPage + 1))}
+              title="Page suivante"
+              aria-label="Page suivante"
+            >
+              Suivant
+              <svg viewBox="0 0 24 24" style={{ width: "16px", height: "16px", fill: "currentColor" }}>
+                <path d="M8.59 16.59L10 18l6-6-6-6-1.41 1.41L13.17 12z" />
+              </svg>
+            </button>
+            <select
+              className="select-input pagination-size-select"
+              value={pageSize}
+              onChange={e => {
+                setPageSize(Number(e.target.value));
+                goToPage(1);
+              }}
+              title="Lignes par page"
+              aria-label="Lignes par page"
+            >
+              <option value={10}>10 / page</option>
+              <option value={25}>25 / page</option>
+              <option value={50}>50 / page</option>
+              <option value={100}>100 / page</option>
+            </select>
+          </div>
+        </div>
+      )}
+
     </div>
   );
 };

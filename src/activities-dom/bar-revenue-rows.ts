@@ -1,3 +1,4 @@
+import { labelRowFields } from "./row-labels.ts";
 /**
  * activities-bar-revenue-rows.ts - Adds a bar revenue row to the activity form.
  * Handles row creation, deleting, values binding, and total calculation.
@@ -52,6 +53,7 @@ export function addBarRevenueRow(accountCode = "", amount = 0, receiptNumber = "
   container.insertAdjacentHTML("beforeend", rowHtml);
 
   const newRow = elById(rowId);
+  labelRowFields(newRow, {".bar-account-select-wrapper": "Compte de revenus", ".bar-amount-input": "Montant ($)", ".bar-receipt-input": "Numéro d’encaissement", ".bar-payment-method-select": "Mode de paiement"});
   if (!newRow) return;
 
   newRow.querySelector(".delete-bar-row-btn")!.addEventListener("click", () => {

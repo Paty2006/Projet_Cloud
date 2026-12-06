@@ -1,0 +1,258 @@
+// Surfaces are reserved for controls and overlays. Page structure uses type and space.
+@media screen {
+  .view-container { --text-muted: var(--text-secondary); }
+  .main-content > .top-bar { border-bottom: 0; }
+  .view-container :is(.table-card, .settings-container, .account-report-card, .stat-card, .chart-card, .summary-box, .dashboard-filters, .mobile-preferences) {
+    background: transparent;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+  }
+  .view-container :is(.stat-card, .chart-card):hover { box-shadow: none; transform: none; }
+
+  // Figures form a single reading band, not a row of tiles.
+  .view-container .dashboard-kpis > .stat-card {
+    background: transparent;
+    border: 0;
+    padding: 12px 0 24px;
+    gap: 10px;
+  }
+  .view-container .dashboard-kpis { gap: 24px; }
+  .view-container .stat-label { color: var(--text-secondary); font-size: 13px; }
+  .view-container .stat-value { font-size: clamp(28px, 2.6vw, 38px); font-weight: 600; }
+  .view-container .stat-card-featured .stat-value { color: var(--primary); }
+  .view-container .chart-card {
+    padding: 24px 0;
+    border-top: 1px solid var(--border-color);
+    gap: 22px;
+  }
+  .dashboard-visual-grid, .dashboard-overview-breakdowns, .dashboard-charts { gap: 32px; }
+  .view-container .chart-title { font-size: 16px; font-weight: 600; }
+  .chart-headline-value { font-size: clamp(30px, 3vw, 42px); }
+  .view-container .chart-card .stat-card { padding: 12px 0; }
+  .view-container .dashboard-filters { padding: 16px 0; border-top: 1px solid var(--border-color); }
+
+  // Navigation keeps its selected state, without a second frame around the group.
+  .view-container :is(.dashboard-navigation, .section-navigation, .chart-style-switch) {
+    border: 0;
+    box-shadow: none;
+    background: transparent;
+    padding: 3px 0;
+  }
+  .view-container .t-tabs { --tabs-bar-bg: transparent; }
+  .section-navigation { gap: 8px; }
+  .section-navigation button { padding-inline: 12px; }
+
+  // Tables are aligned to the page; row rules do the grouping.
+  .view-container .table-card .table-toolbar {
+    background: transparent;
+    border: 0;
+    border-radius: 0;
+    padding: 8px 0 20px;
+  }
+  .view-container th { background: transparent; color: var(--text-secondary); }
+  .view-container .pagination-bar { background: transparent; border-radius: 0; padding-inline: 0; }
+  .view-container .table-card { overflow: visible; }
+  .view-container .summary-box { text-align: left; padding: 12px 0; }
+  .summary-box-val { font-variant-numeric: tabular-nums; }
+  .summary-box-lbl { text-transform: none; font-weight: 400; }
+  .reconcile-summary-bar { gap: 24px; padding-bottom: 20px; border-bottom: 1px solid var(--border-color); }
+
+  // Configuration is a list, with one separator between records.
+  .view-container .settings-container { padding: 0; gap: 32px; }
+  .settings-tabs { border: 0; padding-right: 0; }
+  .settings-panel-header { border: 0; padding-bottom: 8px; }
+  .settings-list { gap: 0; }
+  .settings-list-item {
+    border: 0;
+    border-bottom: 1px solid var(--border-color);
+    border-radius: 0;
+    background: transparent;
+    padding: 16px 4px;
+    min-height: 64px;
+  }
+  .settings-list-item:last-child { border-bottom: 0; }
+  .settings-list-item:hover { background: var(--primary-light); border-color: var(--border-color); }
+  .settings-list-item-code { font-family: var(--font-sans); font-size: 14px; font-weight: 600; }
+  .settings-list-item-desc { font-size: 12px; line-height: 1.5; }
+  .settings-tab-btn { font-weight: 500; }
+  .view-container .mobile-preferences { padding-inline: 0; }
+
+  // Ledger groups remain expandable, without nested rounded containers.
+  .view-container .account-report-card {
+    padding: 0 0 24px;
+    margin-bottom: 12px;
+    border-top: 1px solid var(--border-color);
+  }
+  .account-report-summary { padding: 20px 0; }
+  .account-report-code { color: var(--text-secondary); font-size: 13px; font-variant-numeric: tabular-nums; }
+
+  // Backup options read as sections. Drop zones and destructive actions stay explicit.
+  .view-container .backup-page .stat-card {
+    padding: 24px 0;
+    border-top: 1px solid var(--border-color);
+  }
+  .view-container .backup-primary-actions > .stat-card { border-top: 0; padding-top: 8px; }
+  .backup-status-grid { gap: 32px; }
+  .backup-page .chart-title { font-size: 17px; }
+  .backup-reminder-control { display: flex; align-items: center; gap: 12px; margin-block: auto; flex-wrap: wrap; }
+
+  // Inside forms, separators distinguish groups; inputs keep their own boundaries.
+  .modal .distribution-section, .drawer .distribution-section, .drawer .reservation-card {
+    border: 0;
+    border-top: 1px solid var(--border-color);
+    border-radius: 0;
+    background: transparent;
+    padding: 20px 0;
+  }
+  .modal .tarif-editor-block { border: 0; border-top: 1px solid var(--border-color); border-radius: 0; padding: 16px 0; }
+}
+@media screen and (min-width: 901px) {
+  .view-container .settings-list-item { padding: 16px 4px; }
+}
+@media screen and (max-width: 640px) {
+  .view-container .dashboard-kpis { gap: 16px 20px; }
+  .view-container .dashboard-kpis > .stat-card { padding: 8px 0 12px; }
+  .view-container .stat-value { font-size: 27px; }
+  .view-container .chart-card { padding: 20px 0; }
+  .dashboard-visual-grid, .dashboard-overview-breakdowns { gap: 16px; }
+  .view-container .settings-container { gap: 20px; }
+  .view-container .account-report-card { padding-inline: 0; }
+  .settings-panel-header { gap: 12px; flex-wrap: wrap; }
+}
+
+@media screen {
+  .backup-primary-actions .btn { align-self: flex-start; max-width: 100%; }
+  .settings-list-item-info:has(> .room-color-swatch) {
+    display: grid;
+    grid-template-columns: 12px minmax(0, 1fr);
+    column-gap: 12px;
+    row-gap: 4px;
+    align-items: center;
+  }
+  .settings-list-item-info > .room-color-swatch { width: 10px; height: 10px; margin: 0; border-radius: 3px; }
+  .settings-list-item-info:has(> .room-color-swatch) > .settings-list-item-desc { grid-column: 2; }
+  .modal .pricing-step { position: relative; padding: 20px 0; border-top: 1px solid var(--border-color); }
+  .modal .pricing-effective-date { position: relative; margin-bottom: 24px; }
+  .drawer .form-accordion-section { border: 0; border-bottom: 1px solid var(--border-color); border-radius: 0; background: transparent; }
+  .drawer .form-accordion-summary { padding-inline: 0; }
+  .drawer .form-accordion-content { border-top: 0; padding: 12px 0 24px; }
+  .top-bar .quarter-toggles { border: 0; background: transparent; box-shadow: none; }
+}
+
+// One surface per dialog. Sections are identified by headings and spacing.
+@media screen {
+  :is(.modal, .drawer) { --text-muted: var(--text-secondary); }
+  :is(.modal-title, .drawer-title) { font-weight: 600; }
+  :is(.modal-header, .drawer-header) { border-bottom: 0; }
+  :is(.modal-footer, .drawer-footer, .activity-state-bar) { background: transparent; }
+  .activity-state-bar { border-bottom: 0; padding-top: 0; padding-bottom: 12px; }
+  .drawer-footer:empty { display: none; }
+  :is(.modal, .drawer) :is(.form-section-title, .detail-section-title) {
+    font-size: 0.95rem;
+    font-weight: 600;
+    text-transform: none;
+    letter-spacing: normal;
+    color: var(--text-primary);
+    border: 0;
+    margin-block: 28px 16px;
+    padding: 0;
+  }
+  :is(.modal, .drawer) :is(.detail-stat-box, .summary-box) {
+    background: transparent;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    padding: 8px 0;
+  }
+  :is(.modal, .drawer) :is(.detail-stat-box-lbl, .detail-row-label) {
+    text-transform: none;
+    font-weight: 400;
+    font-size: 0.8rem;
+  }
+  :is(.modal, .drawer) .form-group-row { column-gap: 24px; }
+  :is(.modal, .drawer) .form-group { min-width: 0; }
+  :is(.modal, .drawer) .form-input:focus-visible {
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px var(--primary-light);
+  }
+  .drawer .form-accordion-summary { min-height: 52px; }
+  .drawer .form-accordion-summary:hover { background: transparent; color: var(--primary); }
+  .drawer .form-accordion-summary::after {
+    content: "";
+    width: 7px;
+    height: 7px;
+    margin-inline: auto 4px;
+    border-right: 1.5px solid currentColor;
+    border-bottom: 1.5px solid currentColor;
+    transform: rotate(45deg);
+    transition: transform var(--motion-duration-fast, 160ms);
+    flex-shrink: 0;
+  }
+  .drawer .form-accordion-section[open] > .form-accordion-summary::after { transform: rotate(225deg); }
+  .drawer .form-accordion-content > .form-group:last-child { margin-bottom: 0; }
+  .drawer .reservation-card:first-child { border-top: 0; margin-top: 0; padding-top: 0; }
+  .drawer .activity-tab-panel > .distribution-section:first-child { border-top: 0; margin-top: 0; padding-top: 0; }
+  .drawer :is(.staff-custom-fields, .service-custom-fields, .reservation-slot-range-generator) {
+    padding: 16px 0;
+    margin-block: 8px 16px;
+    border-top: 1px solid var(--border-color);
+  }
+  .drawer .room-bar-details { border: 0; padding: 0; margin: 16px 0; }
+  .drawer .history-list { gap: 0; max-height: none; overflow: visible; padding: 0; }
+  .drawer .history-item { border: 0; border-bottom: 1px solid var(--border-color); border-radius: 0; background: transparent; }
+  .drawer :is(.history-item-header, .history-item-content) { padding: 16px 0; }
+  .drawer .history-item-content { background: transparent; border-top: 0; }
+  .modal .condition-group { border-top: 1px solid var(--border-color); padding-block: 20px; }
+  .condition-logic { display: flex; flex-wrap: wrap; gap: 6px; }
+  .condition-logic-button { background: transparent; min-height: 44px; font-size: 0.8rem; color: var(--text-secondary); border-color: transparent; }
+  .condition-logic-button[aria-pressed="true"] { background: var(--primary-light); color: var(--primary); }
+  .modal .restore-option-card { border-width: 1px; box-shadow: none; }
+}
+
+@media screen {
+  .modal :is(.excel-form-section, .excel-sub-box, .excel-presets-bar, .excel-live-counter) {
+    background: transparent;
+    border: 0;
+    border-radius: 0;
+    padding-inline: 0;
+  }
+  .modal .excel-form-section { padding-block: 24px; border-top: 1px solid var(--border-color); }
+  .modal .excel-section-title { color: var(--text-primary); font-weight: 600; }
+  .modal .excel-export-mode-card { border-width: 1px; background: transparent; }
+  .modal .excel-export-mode-card.active { background: var(--primary-light); }
+  .modal .excel-scrollable-box { border: 0; border-radius: 0; padding: 4px 0; background: transparent; }
+  .modal .excel-chk-item { min-height: 32px; }
+  .modal .excel-live-counter { border-top: 1px solid var(--border-color); text-align: left; padding-top: 16px; }
+  .modal .excel-presets-bar { flex-wrap: wrap; white-space: normal; }
+}
+@media screen and (max-width: 900px) {
+  :is(.modal, .drawer) .distribution-row {
+    border: 0;
+    border-bottom: 1px solid var(--border-color);
+    border-radius: 0;
+    background: transparent;
+    padding: 16px 0;
+  }
+  .modal .excel-chk-item { min-height: 44px; }
+}
+@media screen and (max-width: 640px) {
+  .modal :is(.excel-export-mode-selector, .excel-grid-3) { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media screen {
+  .modal .excel-export-mode-selector { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .modal .excel-export-mode-card { border-color: transparent; }
+  .modal .excel-export-mode-card:hover { background: var(--primary-light); }
+  .modal .excel-export-mode-card:has(:focus-visible) { outline: 2px solid var(--primary); outline-offset: 2px; }
+  .excel-export-modal input[type="radio"] { accent-color: var(--primary); flex-shrink: 0; }
+  .excel-export-modal .form-label-radio { display: flex; align-items: center; gap: 8px; min-height: 44px; cursor: pointer; }
+  .excel-section-heading, .excel-section-heading > div, .excel-preset-save-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .excel-section-heading { justify-content: space-between; margin-bottom: 12px; }
+  .excel-preset-save-row .form-input { flex-basis: 200px !important; min-width: 0; }
+}
+@media screen and (max-width: 640px) {
+  .modal .excel-export-mode-selector { grid-template-columns: minmax(0, 1fr); }
+  .excel-export-modal .excel-sub-box { flex-direction: column; }
+  .excel-export-modal .excel-presets-bar label { flex-basis: 100%; }
+}

@@ -24,7 +24,7 @@ import {
 } from "./migrations.ts";
 import { getAppStateFromDb, saveAppStateToDb, saveSafetyBackupToDb, clearAllActivityVersionsFromDb } from "./db.ts";
 import { activitiesState } from "../activities-dom/activities-table-state.ts";
-import { isCloudMode, loadCloudState, saveCloudState, startCloudListeners } from "./cloud-store.ts";
+import { isCloudMode, loadCloudState, saveCloudState, startCloudListeners, CloudConflictError, isCloudActivitySynced } from "./cloud-store.ts";
 
 // Free technical services (no fee): paid technical items (location de projecteur, piano à
 // queue, projecteur / équipement informatique) live in appState.settings.services instead, so
@@ -112,11 +112,6 @@ function recordActivityView(id: string) {
   localStorage.setItem(RECENT_ACTIVITIES_KEY, JSON.stringify(ids.slice(0, RECENT_ACTIVITIES_MAX)));
 }
 
-// Set when the shared (Firestore) database turned out to be empty at login and this browser's
-// local IndexedDB data was adopted instead: it must then be uploaded in full, which the final
-// saveDatabase() of loadDatabase() does since nothing has been synced yet.
-let uploadLocalDataToCloud = false;
-
 // Load the database: from Firestore in cloud mode (signed-in, shared version), otherwise from
 // IndexedDB (with transparent migration from localStorage).
 async function loadDatabase(): Promise<void> {
@@ -124,24 +119,15 @@ async function loadDatabase(): Promise<void> {
     // Deliberately outside the try/catch below: in cloud mode a failed read (network, missing
     // permission) must surface to the login screen as an error, never fall through to
     // seedDatabase(), which would push empty defaults over the whole team's data.
-    let cloudData: any = await loadCloudState();
-    if (!cloudData) {
-      // First sign-in on an empty shared database: adopt this computer's existing local data
-      // (if any) so the move to the cloud doesn't start from scratch.
-      const localData = await getAppStateFromDb().catch(() => null);
-      if (localData && Array.isArray(localData.activities) && localData.activities.length > 0) {
-        cloudData = localData;
-        uploadLocalDataToCloud = true;
-      }
-    }
-    await applyLoadedData(cloudData);
-    if (uploadLocalDataToCloud) {
-      uploadLocalDataToCloud = false;
-      const saved = await saveDatabase();
-      if (saved) {
-        showToast("Les données de cet ordinateur ont été transférées vers la base partagée.", "success", 8000);
-      }
-    }
+    const cloudData = await loadCloudState();
+    // An empty team workspace must never silently import personal/test data from a browser.
+    // Explicit JSON restoration by an editor is the only local-to-shared migration path.
+    await applyLoadedData(cloudData || {
+      schema_version: CURRENT_SCHEMA_VERSION,
+      settings: structuredClone(DEFAULT_CONFIG),
+      activities: [], favorites: [],
+      selected_year: getDefaultFiscalYear(), selected_quarters: [1, 2, 3, 4]
+    });
     startRemoteSync();
     return;
   }
@@ -210,7 +196,7 @@ async function applyLoadedData(dbData: any): Promise<void> {
     // the as-loaded (pre-migration) data first. Best-effort: a failure here shouldn't block
     // startup.
     try {
-      await saveSafetyBackupToDb("migration", dbData);
+      if (!isCloudMode()) await saveSafetyBackupToDb("migration", dbData);
     } catch (e) {
       logError("state", "sauvegarde de sécurité avant migration", e);
     }
@@ -321,6 +307,7 @@ if (crossTabSyncChannel) {
 function warnIfOpenActivityChangedRemotely(changedActivityIds: string[]): void {
   const openId = activitiesState.openedActivitySnapshot?.id;
   if (!openId || !changedActivityIds.includes(openId)) return;
+  activitiesState.remoteConflictActivityId = openId;
   showToast(
     "Une collègue vient de modifier l'activité que vous avez ouverte. Fermez puis rouvrez-la pour voir sa version avant de continuer vos changements.",
     "warning",
@@ -360,26 +347,16 @@ function startRemoteSync(): void {
   });
 }
 
-// Shown once per offline period, so a flaky connection doesn't produce a toast per keystroke.
-let offlineNoticeShown = false;
-
 async function persistState(): Promise<void> {
   if (!isCloudMode()) {
     await saveAppStateToDb(appState);
     return;
   }
-  const result = await saveCloudState(appState);
-  if (result.pending && !offlineNoticeShown) {
-    offlineNoticeShown = true;
-    showToast(
-      "Connexion lente ou absente : vos modifications sont gardées sur cet appareil et seront envoyées automatiquement.",
-      "warning",
-      8000
-    );
-  } else if (!result.pending && offlineNoticeShown) {
-    offlineNoticeShown = false;
-    showToast("Connexion rétablie : vos modifications sont synchronisées.", "success");
+  const conflictId = activitiesState.remoteConflictActivityId;
+  if (conflictId && !isCloudActivitySynced(appState.activities.find(activity => activity.id === conflictId))) {
+    throw new CloudConflictError();
   }
+  await saveCloudState(appState);
 }
 
 async function refreshFromRemoteChange(): Promise<void> {
@@ -419,11 +396,11 @@ async function saveDatabase(): Promise<boolean> {
       showToast("La sauvegarde a repris normalement.", "success");
     }
     lastSaveFailed = false;
-    crossTabSyncChannel?.postMessage({ tabId: TAB_INSTANCE_ID, ts: Date.now() });
+    if (!isCloudMode()) crossTabSyncChannel?.postMessage({ tabId: TAB_INSTANCE_ID, ts: Date.now() });
   } catch (e) {
     logError("state", "sauvegarde de la base IndexedDB", e);
     if (!lastSaveFailed) {
-      showToast("Échec de la sauvegarde des données. Vos dernières modifications pourraient être perdues.", "error", 8000);
+      showToast(e instanceof CloudConflictError ? e.message : "La sauvegarde a échoué. Vérifiez votre connexion et rechargez la page avant de réessayer.", "error", 12000);
     }
     lastSaveFailed = true;
     success = false;

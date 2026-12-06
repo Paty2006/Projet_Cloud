@@ -161,20 +161,22 @@ test("'Effacer l'import' clears the ledger/results and shows the drop zone again
   assert.equal(reconciliationState.ledgerTransactions.length, 0);
 });
 
-test("the help banner starts visible and 'Masquer l'aide' hides it, persisting the choice to localStorage", () => {
+test("the help is available on demand and its visibility is persisted", () => {
   setupReconciledState(
     [activity({ distributions: [{ account_code: "892-1", reference: "RI001", amount: 100 }] })],
     [{ "Date versée": "2025-08-15", "Poste budgétaire": "892-1", "No référence": "RI001", "Montant courant": -100 }]
   );
 
   const { container, getByText } = render(<ReconciliationView />);
+  assert.equal(container.querySelector(".reconcile-help-banner"), null);
+  fireEvent.click(getByText("Afficher l'aide"));
   assert.ok(container.querySelector(".reconcile-help-banner"));
 
   fireEvent.click(getByText("Masquer l'aide"));
 
   assert.equal(container.querySelector(".reconcile-help-banner"), null);
   assert.equal((globalThis as any).localStorage.getItem("outil_marie_recon_show_help"), "false");
-  getByText("Afficher l'aide (?)");
+  getByText("Afficher l'aide");
 });
 
 test("a 'diff' row shows the signed amount gap and Valider/Ignorer buttons", () => {

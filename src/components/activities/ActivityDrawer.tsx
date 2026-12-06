@@ -120,6 +120,7 @@ export const ActivityDrawer: React.FC = () => {
       if (!act) return;
 
       activitiesState.openedActivitySnapshot = JSON.parse(JSON.stringify(act));
+      activitiesState.remoteConflictActivityId = null;
       activitiesState.undoStack = [JSON.parse(JSON.stringify(act))];
       activitiesState.redoStack = [];
 
@@ -137,6 +138,7 @@ export const ActivityDrawer: React.FC = () => {
       setIsOpen(false);
       setActivityId(null);
       activitiesState.openedActivitySnapshot = null;
+      activitiesState.remoteConflictActivityId = null;
       activitiesState.undoStack = [];
       activitiesState.redoStack = [];
       clearDrawerUiState();
@@ -462,6 +464,11 @@ export const ActivityDrawer: React.FC = () => {
         <div id="activity-state-bar" className="activity-state-bar" />
 
         {/* Navigation Tabs */}
+        <label className="mobile-activity-section">Section de l’activité
+          <select className="select-input" value={activeTab} onChange={e => handleSelectTab(e.target.value)}>
+            {Object.entries({ form: "Formulaire", submission: "Soumission", planning: "Planification", billing: "Facturation", "supporting-docs": "Pièces justificatives", history: "Historique", notes: "Notes" }).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+          </select>
+        </label>
         <div className="activity-tabs">
           <button
             type="button"
@@ -469,7 +476,7 @@ export const ActivityDrawer: React.FC = () => {
             data-activity-tab="form"
             onClick={() => handleSelectTab("form")}
           >
-            Formulaire <span className="tab-indicator" id="tab-ind-form" />
+            Formulaire
           </button>
           <button
             type="button"
@@ -477,7 +484,7 @@ export const ActivityDrawer: React.FC = () => {
             data-activity-tab="submission"
             onClick={() => handleSelectTab("submission")}
           >
-            Soumission <span className="tab-indicator" id="tab-ind-submission" />
+            Soumission
           </button>
           <button
             type="button"
@@ -485,7 +492,7 @@ export const ActivityDrawer: React.FC = () => {
             data-activity-tab="planning"
             onClick={() => handleSelectTab("planning")}
           >
-            Planification <span className="tab-indicator" id="tab-ind-planning" />
+            Planification
           </button>
           <button
             type="button"
@@ -493,7 +500,7 @@ export const ActivityDrawer: React.FC = () => {
             data-activity-tab="billing"
             onClick={() => handleSelectTab("billing")}
           >
-            Facturation <span className="tab-indicator" id="tab-ind-billing" />
+            Facturation
           </button>
           <button
             type="button"
@@ -517,7 +524,7 @@ export const ActivityDrawer: React.FC = () => {
             data-activity-tab="notes"
             onClick={() => handleSelectTab("notes")}
           >
-            Notes <span className="tab-indicator" id="tab-ind-notes" />
+            Notes
           </button>
         </div>
 
@@ -727,7 +734,7 @@ export const ActivityDrawer: React.FC = () => {
               <div className="distribution-section">
                 <div className="distribution-header">
                   <span className="field-label">
-                    Ventilation par compte de revenus (avec Numéro Facture, RI ou Encaissement par compte)
+                    Répartition des revenus
                     <span className="help-tooltip-trigger" title="Chaque ligne indique quel montant va dans quel compte comptable.">
                       ?
                     </span>

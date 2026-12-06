@@ -1,3 +1,4 @@
+import { labelRowFields } from "../row-labels.ts";
 /**
  * reservations/service-rows.ts - "Équipements/Services" rows in a reservation card: the
  * service/tarif selects, hours (for hourly services), custom rate override, subtotal pricing,
@@ -64,7 +65,7 @@ export function addServiceRow(container: HTMLElement, serviceId = "", hours = 0,
           <svg viewBox="0 0 24 24" style="width: 14px; height: 14px;"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg>
         </button>
       </div>
-      <div class="service-custom-fields" style="display: ${isCustom ? "block" : "none"}; padding: 10px 12px; margin-top: 4px; background: rgba(255, 255, 255, 0.02); border-left: 3px solid var(--primary); border-radius: 0 4px 4px 0;">
+      <div class="service-custom-fields" style="display: ${isCustom ? "block" : "none"};">
         <div class="form-group" style="margin-bottom: 0;">
           <label style="font-size: 0.72rem; color: var(--text-muted); text-transform: uppercase; margin-bottom: 4px; display: block;">Tarif personnalisé ($)</label>
           <input type="number" class="form-input service-custom-rate-input" min="0" step="0.01" value="${customRate > 0 ? customRate : ""}" placeholder="0,00" style="padding: 6px 10px; font-size: 0.8rem;">
@@ -76,6 +77,7 @@ export function addServiceRow(container: HTMLElement, serviceId = "", hours = 0,
 
   const wrapper = el(wrapperId);
   const row = el(rowId);
+  labelRowFields(row, {".service-select": "Équipement", ".service-tarif-select": "Tarif", ".service-rate-display": "Montant", ".service-hours-input": "Heures", ".service-subtotal-display": "Sous-total"});
   const customFields = wrapper.querySelector<HTMLElement>(".service-custom-fields")!;
   const tarifSelect = row.querySelector<HTMLSelectElement>(".service-tarif-select")!;
 

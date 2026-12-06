@@ -25,7 +25,7 @@ export function PricingGridMatrixStep({
   onSetCellAmount: (paramId: string, ctId: string, amount: number) => void;
 }) {
   return (
-    <div style={{ position: "relative", padding: 14, border: "1px solid var(--border-color)", borderRadius: "var(--radius-md)", background: "var(--bg-card)" }}>
+    <div className="pricing-step">
       <div className="distribution-header" style={{ marginBottom: 10 }}>
         <span className="field-label" style={{ fontSize: "0.85rem", fontWeight: 600, display: "flex", alignItems: "center", gap: 6 }}>
           <span
@@ -69,7 +69,7 @@ export function PricingGridMatrixStep({
           }}
         >
           <div style={{ marginBottom: 4 }}>
-            <strong style={{ color: "var(--primary)" }}>💡 Aide : Grille des tarifs</strong>
+            <strong style={{ color: "var(--primary)" }}>Aide : Grille des tarifs</strong>
           </div>
           <p style={{ margin: 0 }}>
             Saisissez le tarif {rateType === "hourly" ? "par heure" : "par jour"} en dollars ($) pour chaque combinaison (agencement de la
@@ -80,8 +80,8 @@ export function PricingGridMatrixStep({
 
       <div style={{ overflowX: "auto" }}>
         {parameters.length === 0 || clientTypes.length === 0 ? (
-          <div style={{ color: "var(--text-muted)", fontSize: "0.8rem", textAlign: "center", padding: "20px 0", border: "1px dashed var(--border-color)", borderRadius: "var(--radius-sm)" }}>
-            💡 Remplissez d'abord les étapes 1 (Configurations / Types d'événement) et 2 (Types de client) ci-dessus pour générer la
+          <div style={{ color: "var(--text-muted)", fontSize: "0.8rem", textAlign: "center", padding: "20px 0" }}>
+            Remplissez d'abord les étapes 1 (Configurations / Types d'événement) et 2 (Types de client) ci-dessus pour générer la
             grille des tarifs.
           </div>
         ) : (
@@ -89,7 +89,7 @@ export function PricingGridMatrixStep({
             <p style={{ color: "var(--text-muted)", fontSize: "0.8rem", marginBottom: 12 }}>
               Saisissez les tarifs {rateType === "hourly" ? "par heure" : "par jour"} applicables pour chaque combinaison.
             </p>
-            <table className="detail-dist-table" style={{ minWidth: 140 + clientTypes.length * 140 }}>
+            <table className="detail-dist-table mobile-pricing-table" style={{ minWidth: 140 + clientTypes.length * 140 }}>
               <thead>
                 <tr>
                   <th style={{ background: "transparent", borderBottom: "2px solid var(--border-color)" }}></th>
@@ -132,12 +132,13 @@ export function PricingGridMatrixStep({
                     {clientTypes.map(ct => {
                       const cell = cells.find(c => c.parameter_id === p.id && c.client_type_id === ct.id);
                       return (
-                        <td key={ct.id} style={{ textAlign: "center", padding: "8px", borderBottom: "1px solid var(--border-color)" }}>
+                        <td data-label={ct.name || "Client sans nom"} key={ct.id} style={{ textAlign: "center", padding: "8px", borderBottom: "1px solid var(--border-color)" }}>
                           <div style={{ display: "inline-flex", alignItems: "center", position: "relative", width: "100%", minWidth: 100, maxWidth: 120 }}>
                             <span style={{ position: "absolute", left: 10, color: "var(--text-muted)", fontSize: "0.85rem", pointerEvents: "none" }}>$</span>
                             <input
                               type="number"
                               name={`cell-${p.id}-${ct.id}`}
+                              aria-label={`Tarif ${p.name || "configuration"}, ${ct.name || "client"}, en dollars`}
                               min={0}
                               step={0.01}
                               className="form-input no-spinner"

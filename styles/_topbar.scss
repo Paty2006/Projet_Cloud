@@ -87,18 +87,6 @@
   transition: var(--transition-smooth);
 }
 
-.quarter-toggle::before {
-  content: "";
-  display: inline-block;
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background-color: var(--text-secondary);
-  transition:
-    background-color var(--transition-smooth),
-    transform var(--transition-smooth);
-}
-
 .quarter-toggle:hover {
   background-color: var(--border-color);
   color: var(--text-primary);
@@ -109,11 +97,6 @@
   border-color: var(--primary);
   color: #ffffff;
   box-shadow: 0 2px 6px rgba(59, 130, 246, 0.2);
-}
-
-.quarter-toggle.active::before {
-  background-color: #ffffff;
-  transform: scale(1.2);
 }
 
 .active-period-description {

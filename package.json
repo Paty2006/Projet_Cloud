@@ -15,8 +15,10 @@
     "format:check": "prettier --check \"src/**/*.{js,ts,tsx}\" \"*.html\" \"*.scss\"",
     "test": "tsx --test --test-force-exit test/**/*.test.ts test/**/*.test.tsx",
     "test:coverage": "c8 --reporter=text --reporter=html --include=src npm test",
+    "test:multiuser": "firebase emulators:exec --only firestore,auth --project demo-outil-marie --config firebase.emulators.json \"node --experimental-test-module-mocks --import tsx --test --test-force-exit test/integration/multiuser.integration.ts test/integration/auth-gate.integration.tsx\"",
     "deploy": "npm run build && npx firebase-tools deploy --only hosting",
-    "deploy:rules": "npx firebase-tools deploy --only firestore:rules"
+    "deploy:rules": "npx firebase-tools deploy --only firestore:rules",
+    "dev:demo": "vite --config demo/vite.config.ts"
   },
   "devDependencies": {
     "@testing-library/react": "^16.3.2",
@@ -27,6 +29,7 @@
     "c8": "^11.0.0",
     "eslint": "^9.39.4",
     "eslint-plugin-react-hooks": "^7.1.1",
+    "firebase-tools": "^15.28.2",
     "happy-dom": "^20.10.6",
     "prettier": "^3.9.4",
     "sass": "^1.101.0",

@@ -1,3 +1,4 @@
+import { labelRowFields } from "../row-labels.ts";
 /**
  * reservations/fee-rows.ts - "Autres frais" rows in a reservation card: a plain description +
  * amount pair, no pricing resolution involved. Split out of subrows.ts (see that file for the
@@ -28,6 +29,7 @@ export function addFeeRow(container: HTMLElement, description = "", amount: stri
   );
 
   const row = el(rowId);
+  labelRowFields(row, {".fee-desc-input": "Description", ".fee-amount-input": "Montant ($)"});
   row.querySelector<HTMLInputElement>(".delete-fee-row-btn")!.addEventListener("click", () => {
     const hasContent =
       row.querySelector<HTMLInputElement>(".fee-desc-input")!.value.trim() !== "" ||

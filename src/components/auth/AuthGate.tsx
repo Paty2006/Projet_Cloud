@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import type { User } from "firebase/auth";
-import { watchAuthState, fetchTeamRole, signOut } from "../../firebase/auth.ts";
+import { watchAuthState, fetchTeamRole, watchTeamRole, signOut } from "../../firebase/auth.ts";
 import type { UserRole } from "../../state/permissions.ts";
 import { logError } from "../../utils/logger.ts";
 import { LoginScreen } from "./LoginScreen.tsx";
@@ -21,7 +21,7 @@ interface AuthGateProps {
 
 // Module-level rather than a ref: React.StrictMode mounts effects twice in development, and the
 // data must still be loaded exactly once per page load.
-let dataLoad: Promise<void> | null = null;
+let dataLoad: { uid: string; promise: Promise<void> } | null = null;
 
 /**
  * Renders the app only for a signed-in, allow-listed team member whose data has loaded;
@@ -29,47 +29,76 @@ let dataLoad: Promise<void> | null = null;
  */
 export const AuthGate: React.FC<AuthGateProps> = ({ onAuthenticated, children }) => {
   const [phase, setPhase] = useState<Phase>({ kind: "checking" });
-  const readyRef = useRef(false);
+  const readyRef = useRef<string | null>(null);
+  const [signingOut, setSigningOut] = useState(false);
+  const [signOutError, setSignOutError] = useState("");
+  const handleSignOut = async () => {
+    if (signingOut) return;
+    setSigningOut(true);
+    setSignOutError("");
+    try {
+      await signOut();
+    } catch {
+      setSignOutError("La déconnexion a échoué. Réessayez.");
+    } finally {
+      setSigningOut(false);
+    }
+  };
 
   useEffect(() => {
-    return watchAuthState(async user => {
+    let active = true;
+    let generation = 0;
+    let stopRole: (() => void) | undefined;
+    const stopAuth = watchAuthState(async user => {
+      const ticket = ++generation;
+      stopRole?.();
+      const current = () => active && generation === ticket;
       if (!user) {
-        // Signed out after the app was running: reload so no module keeps the previous user's
-        // data in memory.
-        if (readyRef.current || dataLoad) {
-          window.location.reload();
-          return;
-        }
         setPhase({ kind: "signed-out" });
+        if (readyRef.current || dataLoad) window.location.reload();
         return;
       }
-      if (readyRef.current) return;
-
+      if ((readyRef.current && readyRef.current !== user.uid) || (dataLoad && dataLoad.uid !== user.uid)) {
+        setPhase({ kind: "checking" });
+        window.location.reload();
+        return;
+      }
       setPhase({ kind: "loading" });
       try {
-        if (!dataLoad) {
-          const role = await fetchTeamRole(user);
-          if (!role) {
-            setPhase({ kind: "unauthorized", email: user.email || "" });
-            return;
-          }
-          dataLoad = onAuthenticated(user, role);
+        const role = await fetchTeamRole(user);
+        if (!current()) return;
+        if (!role) {
+          setPhase({ kind: "unauthorized", email: user.email || "" });
+          return;
         }
-        await dataLoad;
-        readyRef.current = true;
+        stopRole = watchTeamRole(user, nextRole => {
+          if (!current() || nextRole === role) return;
+          generation++;
+          setPhase(nextRole ? { kind: "checking" } : { kind: "unauthorized", email: user.email || "" });
+          // A reload discards both the previous role and the memory-only Firestore cache.
+          window.location.reload();
+        }, () => {
+          if (!current()) return;
+          generation++;
+          setPhase({ kind: "error", message: "La vérification de vos droits a été interrompue. Rechargez la page." });
+        });
+        if (!dataLoad || dataLoad.uid !== user.uid) {
+          dataLoad = { uid: user.uid, promise: onAuthenticated(user, role) };
+        }
+        await dataLoad.promise;
+        if (!current()) return;
+        readyRef.current = user.uid;
         setPhase({ kind: "ready" });
       } catch (e: any) {
+        if (!current()) return;
         dataLoad = null;
         logError("auth", "chargement des données après connexion", e);
-        setPhase({
-          kind: "error",
-          message:
-            e?.code === "permission-denied"
-              ? "Votre compte n'a pas accès aux données. Contactez l'administratrice."
-              : "Impossible de charger les données partagées. Vérifiez votre connexion Internet, puis réessayez."
-        });
+        setPhase({ kind: "error", message: e?.code === "permission-denied"
+          ? "Votre compte n'a pas accès aux données. Contactez l'administratrice."
+          : "Impossible de charger les données partagées. Vérifiez votre connexion Internet, puis réessayez." });
       }
     });
+    return () => { active = false; generation++; stopAuth(); stopRole?.(); };
   }, [onAuthenticated]);
 
   if (phase.kind === "ready") return <>{children}</>;
@@ -94,8 +123,8 @@ export const AuthGate: React.FC<AuthGateProps> = ({ onAuthenticated, children })
               Le compte <strong>{phase.email}</strong> n'est pas encore autorisé à utiliser l'application. Demandez à l'administratrice de
               l'ajouter à l'équipe.
             </p>
-            <button type="button" className="btn btn-secondary auth-submit" onClick={() => void signOut()}>
-              Se déconnecter
+            <button type="button" className="btn btn-secondary auth-submit" disabled={signingOut} aria-busy={signingOut} onClick={() => void handleSignOut()}>
+              {signingOut ? "Déconnexion…" : "Se déconnecter"}
             </button>
           </>
         )}
@@ -107,11 +136,12 @@ export const AuthGate: React.FC<AuthGateProps> = ({ onAuthenticated, children })
             <button type="button" className="btn btn-primary auth-submit" onClick={() => window.location.reload()}>
               Réessayer
             </button>
-            <button type="button" className="auth-link" onClick={() => void signOut()}>
-              Se déconnecter
+            <button type="button" className="auth-link" disabled={signingOut} aria-busy={signingOut} onClick={() => void handleSignOut()}>
+              {signingOut ? "Déconnexion…" : "Se déconnecter"}
             </button>
           </>
         )}
+        {signOutError && <p role="alert" className="auth-message auth-message-error">{signOutError}</p>}
       </div>
     </div>
   );

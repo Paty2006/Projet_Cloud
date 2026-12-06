@@ -70,6 +70,10 @@ function autoSaveActivityForm() {
     activitiesState.draftActivityId = null;
   }
 
+  if (activitiesState.remoteConflictActivityId === internalId) {
+    showAutoSaveStatus("warning", "Modifiée par une collègue : fermez puis rouvrez cette activité.");
+    return;
+  }
   showAutoSaveStatus("saving");
 
   const attendeesInput = elById("form-activity-attendees").value.trim();
@@ -210,7 +214,10 @@ function autoSaveActivityForm() {
     getActivities()[idx] = previous;
     activitiesState.draftActivityId = prevDraftId;
   }, "Les modifications n'ont pas été enregistrées. Réessayez.").then(saved => {
-    if (!saved) return;
+    if (!saved) {
+      showAutoSaveStatus("warning", "Enregistrement impossible. Rechargez la page avant de reprendre.");
+      return;
+    }
 
     const drawer = document.getElementById("activity-drawer");
     const isDrawerOpen = drawer ? drawer.classList.contains("active") : false;

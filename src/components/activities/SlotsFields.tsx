@@ -73,10 +73,12 @@ function SlotRow({ rowId, initial, card, onRemove }: { rowId: string; initial: S
   return (
     <div id={rowId} className="distribution-row reservation-slot-row" style={{ gridTemplateColumns: "1.2fr 0.8fr 0.8fr 1.5fr auto", gap: 8 }}>
       <div>
+        <label className="row-field-label" htmlFor={`${rowId}-date`}>Date</label>
         <input
           ref={dateInputRef}
           type="text"
           id={`${rowId}-date`}
+          aria-label="Date"
           className="form-input slot-date-input"
           placeholder="AAAA-MM-JJ"
           pattern="\d{4}-\d{2}-\d{2}"
@@ -84,27 +86,33 @@ function SlotRow({ rowId, initial, card, onRemove }: { rowId: string; initial: S
         />
         <div className="field-error-msg" id={`${rowId}-date-fy-error`} />
       </div>
+      <div className="row-field"><label className="row-field-label" htmlFor={`${rowId}-start-time`}> Heure de début</label>
       <input
         ref={startInputRef}
         type="time"
         id={`${rowId}-start-time`}
+          aria-label="Heure de début"
         className="form-input slot-start-time-input"
         defaultValue={initial.start_time || ""}
-      />
+      /></div>
+      <div className="row-field"><label className="row-field-label" htmlFor={`${rowId}-end-time`}> Heure de fin</label>
       <input
         ref={endInputRef}
         type="time"
         id={`${rowId}-end-time`}
+          aria-label="Heure de fin"
         className="form-input slot-end-time-input"
         defaultValue={initial.end_time || ""}
-      />
+      /></div>
+      <div className="row-field"><label className="row-field-label" htmlFor={`${rowId}-details`}> Détails</label>
       <input
         type="text"
         id={`${rowId}-details`}
+          aria-label="Détails"
         className="form-input slot-details-input"
         placeholder="Détails"
         defaultValue={initial.details || ""}
-      />
+      /></div>
       <button type="button" className="btn-icon delete-slot-row-btn" title="Retirer ce créneau" onClick={handleDelete}>
         <svg viewBox="0 0 24 24" style={{ width: 14, height: 14 }}>
           <path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z" />
@@ -183,11 +191,7 @@ function RangeGenerator({
     <div
       className="reservation-slot-range-generator"
       style={{
-        display: open ? "block" : "none",
-        border: "1px dashed var(--border-color)",
-        borderRadius: "var(--radius-md)",
-        padding: 12,
-        marginBottom: 12
+        display: open ? "block" : "none"
       }}
     >
       <div className="form-group-row">

@@ -4,6 +4,7 @@
  * and rollback to the pre-restore snapshot if anything fails. Split out of restore.ts, whose
  * showRestoreOptionsModal() builds the `options` this takes from the user's choices in the modal.
  */
+import { isCloudMode } from "../../state/cloud-store.ts";
 import { logError } from "../../utils/logger.ts";
 import {
   appState,
@@ -97,6 +98,13 @@ export async function runSelectiveRestore(
     if (options.restoreAllActivities) {
       tempState.activities = parsed.activities || [];
       tempState.favorites = parsed.favorites || [];
+      // Show the imported period instead of leaving the dashboard on an unrelated year.
+      if (typeof parsed.selected_year === "string" && /^\d{4}-\d{4}$/.test(parsed.selected_year)) {
+        tempState.selected_year = parsed.selected_year;
+        if (Array.isArray(parsed.selected_quarters)) {
+          tempState.selected_quarters = [...new Set(parsed.selected_quarters.filter((q: unknown) => [1, 2, 3, 4].includes(q as number)))];
+        }
+      }
     } else if (options.restoreSpecificActivities) {
       const selectedBackupActs = (parsed.activities || []).filter((a: any) => options.selectedActIds.includes(a.id));
 
@@ -184,12 +192,11 @@ export async function runSelectiveRestore(
       return;
     }
 
-    try {
-      await clearAllActivityVersionsFromDb();
-    } catch (err) {
-      logError("backup", "suppression des versions lors de la restauration", err);
+    if (!(await saveDatabase())) throw new Error("La base restaurée n'a pas été enregistrée.");
+    if (!isCloudMode()) {
+      try { await clearAllActivityVersionsFromDb(); }
+      catch (err) { logError("backup", "suppression des versions lors de la restauration", err); }
     }
-    await saveDatabase();
 
     // UI update
     const { applyTheme, renderAll } = await import("../../navigation.ts");

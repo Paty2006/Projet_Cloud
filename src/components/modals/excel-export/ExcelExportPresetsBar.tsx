@@ -35,12 +35,12 @@ export function ExcelExportPresetsBar({
           htmlFor="excel-preset-select"
           style={{ fontWeight: 700, fontSize: "0.85rem", color: "var(--text-secondary)", whiteSpace: "nowrap" }}
         >
-          📌 Préréglage :
+          Préréglage :
         </label>
         <select
           id="excel-preset-select"
-          className="form-control form-control-sm"
-          style={{ flex: 1, maxWidth: 260 }}
+          className="select-input"
+          style={{ flex: "1 1 180px", minWidth: 0 }}
           value={selectedPresetId}
           onChange={e => onApplyPreset(e.target.value)}
         >
@@ -55,6 +55,7 @@ export function ExcelExportPresetsBar({
           type="button"
           className="btn btn-danger-outline btn-compact"
           title="Supprimer ce préréglage"
+          aria-label="Supprimer ce préréglage"
           disabled={!selectedPresetId}
           style={{ padding: "4px 6px" }}
           onClick={onDeletePreset}
@@ -70,6 +71,7 @@ export function ExcelExportPresetsBar({
           type="button"
           className="btn btn-secondary btn-compact"
           title="Sauvegarder la configuration actuelle comme préréglage"
+          aria-label="Sauvegarder la configuration actuelle comme préréglage"
           style={{ padding: "4px 6px" }}
           onClick={onToggleSaveBox}
         >
@@ -80,12 +82,13 @@ export function ExcelExportPresetsBar({
       </div>
 
       {saveBoxOpen && (
-        <div className="excel-sub-box" style={{ marginBottom: 12, padding: "8px 12px" }}>
-          <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+        <div className="excel-sub-box" style={{ marginBottom: 12 }}>
+          <div className="excel-preset-save-row">
             <input
               type="text"
-              className="form-control form-control-sm"
+              className="form-input"
               style={{ flex: 1 }}
+              aria-label="Nom du préréglage"
               placeholder="Nom du préréglage (ex: Rapport Mensuel Musique)"
               value={presetNameInput}
               onChange={e => onPresetNameInputChange(e.target.value)}

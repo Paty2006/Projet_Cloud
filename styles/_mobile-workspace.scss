@@ -1,0 +1,82 @@
+.row-field { display: contents; }
+.mobile-activity-section { display: none; }
+.row-field-label, .mobile-report-sort { display: none; }
+
+@media (max-width: 900px) {
+  .mobile-activity-section { display: grid; flex-shrink: 0; gap: 6px; padding: 8px 16px 12px; font-size: 12px; color: var(--text-secondary); }
+  .mobile-activity-section select { width: 100%; min-height: 44px; font-size: 16px; }
+  .drawer .activity-tabs { display: none; }
+  .settings-section-select { display: grid; gap: 8px; font-size: 14px; font-weight: 600; }
+  .settings-section-select select { width: 100%; min-width: 0; }
+  .settings-container:has(.settings-section-select) .settings-tabs { display: none; }
+  .drawer .distribution-row, .modal .distribution-row {
+    grid-template-columns: minmax(0, 1fr) !important;
+    padding: 14px;
+    border: 1px solid var(--border-color);
+    border-radius: 12px;
+    background: var(--bg-card);
+    gap: 12px;
+  }
+  .drawer .distribution-column-labels, .modal .distribution-row-header { display: none !important; }
+  .drawer .btn, .modal .btn, .settings-content .btn, .recon-mobile-table button { min-height: 44px; }
+  .row-field { display: grid; gap: 6px; min-width: 0; }
+  .row-field-label { display: block; color: var(--text-secondary); font-size: 13px; font-weight: 500; }
+  .distribution-row > *, .row-field > *, .form-group { min-width: 0; max-width: 100%; }
+  .distribution-header, .distribution-header > div { flex-wrap: wrap; gap: 10px; }
+  .distribution-header > .field-label { flex: 1 0 100%; }
+  .distribution-header button { white-space: normal; }
+  .distribution-row .btn-icon { width: 44px !important; height: 44px !important; justify-self: end; }
+  .staff-custom-fields { grid-template-columns: minmax(0, 1fr) !important; }
+  .staff-pills-container { justify-content: flex-start !important; }
+  .staff-toggle-pill { min-height: 44px; }
+  .drawer :is(input, select, textarea).form-input,
+  .drawer .select-input, .modal :is(input, select, textarea), .searchable-select-input {
+    font-size: 16px !important;
+  }
+  .drawer :is(input, select):not([type="checkbox"]):not([type="hidden"]),
+  .modal :is(input, select):not([type="checkbox"]):not([type="hidden"]) { min-height: 44px; }
+  .reservation-card { padding: 12px; }
+  .modal .form-group-row, .drawer .form-group-row { grid-template-columns: minmax(0, 1fr) !important; }
+  .modal-footer .btn, .drawer-footer .btn { min-height: 44px; white-space: normal; }
+}
+
+@media (max-width: 640px) {
+  .account-report-summary h3 { flex-wrap: wrap; }
+  .account-report-summary .badge { white-space: nowrap; }
+  .account-report-card .table-responsive { overflow: visible; }
+  .mobile-report-sort { display: grid; gap: 8px; margin-bottom: 16px; }
+  .mobile-report-sort > div { display: flex; gap: 8px; }
+  .mobile-report-sort select { min-width: 0; flex: 1; }
+  .mobile-card-table, .mobile-card-table tbody { display: block; width: 100%; min-width: 0 !important; }
+  .mobile-card-table thead { display: none; }
+  .mobile-card-table tbody tr { display: grid; grid-template-columns: minmax(0, 1fr); padding: 16px 0; border-bottom: 1px solid var(--border-color); }
+  .mobile-card-table tbody td { display: grid; grid-template-columns: 86px minmax(0, 1fr); gap: 12px; padding: 6px 0; border: 0; white-space: normal; text-align: left; overflow-wrap: anywhere; }
+  .mobile-card-table tbody td[data-label]::before { content: attr(data-label); color: var(--text-muted); font-size: 12px; font-weight: 400; }
+  .mobile-card-table tbody td[colspan] { display: block; }
+  .mobile-card-table tfoot, .mobile-card-table tfoot tr { display: block; }
+  .mobile-card-table tfoot td { display: flex; justify-content: space-between; gap: 12px; white-space: normal; }
+  .mobile-card-table tfoot td[data-label]::before { content: attr(data-label); font-size: 12px; color: var(--text-muted); }
+  .mobile-card-table td[data-label="Activité"] { max-width: none !important; white-space: normal !important; }
+  .recon-mobile-table tbody td { display: flex; flex-direction: column; gap: 6px; }
+  .recon-mobile-table td > div { flex-wrap: wrap; }
+  .recon-mobile-table td[data-label="Actions"] button { white-space: normal; }
+  .mobile-card-table .btn-link { text-align: left; min-height: 44px; }
+  .account-report-pagination, .account-report-pagination > div { flex-wrap: wrap; gap: 12px; }
+  .account-report-pagination button { min-height: 44px; }
+  .dashboard-overview .billing-chart-card { grid-template-columns: minmax(0, 1fr); }
+  .dashboard-view .table-responsive { max-width: 100%; }
+}
+
+// The canvas has a 300px intrinsic width before Chart.js starts on intersection.
+.chart-card canvas { max-width: 100%; }
+.chart-card { min-width: 0; }
+
+@media (max-width: 640px) {
+  .mobile-pricing-table, .mobile-pricing-table tbody { display: block; min-width: 0 !important; width: 100%; }
+  .mobile-pricing-table thead { display: none; }
+  .mobile-pricing-table tr { display: grid; gap: 8px; margin-bottom: 16px; }
+  .mobile-pricing-table td { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; white-space: normal !important; }
+  .mobile-pricing-table td[data-label]::before { content: attr(data-label); font-size: 13px; }
+  .mobile-pricing-table td > div { flex: 0 0 120px; }
+  .modal .table-responsive { max-height: none !important; }
+}

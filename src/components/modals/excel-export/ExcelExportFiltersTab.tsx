@@ -35,7 +35,7 @@ export function ExcelExportFiltersTab({
   return (
     <>
       <div className="excel-form-section">
-        <h4 className="excel-section-title">📅 Période &amp; Dates</h4>
+        <h4 className="excel-section-title">Période &amp; Dates</h4>
         <div className="excel-grid-2">
           <label className="form-label-radio">
             <input
@@ -81,7 +81,7 @@ export function ExcelExportFiltersTab({
               <label htmlFor="excel-filter-fy">Année fiscale :</label>
               <select
                 id="excel-filter-fy"
-                className="form-control form-control-sm"
+                className="select-input"
                 value={filters.fiscalYear}
                 onChange={e => patchFilters({ fiscalYear: e.target.value })}
               >
@@ -113,7 +113,7 @@ export function ExcelExportFiltersTab({
               <input
                 type="date"
                 id="excel-filter-start"
-                className="form-control form-control-sm"
+                className="form-input"
                 value={filters.startDate || ""}
                 onChange={e => patchFilters({ startDate: e.target.value })}
               />
@@ -123,7 +123,7 @@ export function ExcelExportFiltersTab({
               <input
                 type="date"
                 id="excel-filter-end"
-                className="form-control form-control-sm"
+                className="form-input"
                 value={filters.endDate || ""}
                 onChange={e => patchFilters({ endDate: e.target.value })}
               />
@@ -133,7 +133,7 @@ export function ExcelExportFiltersTab({
       </div>
 
       <div className="excel-form-section" style={{ marginTop: 16 }}>
-        <h4 className="excel-section-title">📌 Statuts &amp; Caractéristiques</h4>
+        <h4 className="excel-section-title">Statuts &amp; Caractéristiques</h4>
         <div className="excel-grid-2">
           <div className="form-group">
             <label>Statuts de l'activité :</label>
@@ -172,7 +172,7 @@ export function ExcelExportFiltersTab({
       </div>
 
       <div className="excel-form-section" style={{ marginTop: 16 }}>
-        <h4 className="excel-section-title">🏬 Départements &amp; Salles</h4>
+        <h4 className="excel-section-title">Départements &amp; Salles</h4>
         <div className="excel-grid-2">
           <div className="form-group">
             <label>Départements :</label>
@@ -209,14 +209,14 @@ export function ExcelExportFiltersTab({
       </div>
 
       <div className="excel-form-section" style={{ marginTop: 16 }}>
-        <h4 className="excel-section-title">🔎 Recherche &amp; Filtres Financiers</h4>
+        <h4 className="excel-section-title">Recherche &amp; Filtres Financiers</h4>
         <div className="excel-grid-2">
           <div className="form-group">
             <label htmlFor="excel-filter-search">Recherche par mot-clé :</label>
             <input
               type="text"
               id="excel-filter-search"
-              className="form-control form-control-sm"
+              className="form-input"
               placeholder="Nom, notes, N° facture..."
               value={filters.searchText || ""}
               onChange={e => patchFilters({ searchText: e.target.value })}
@@ -227,7 +227,7 @@ export function ExcelExportFiltersTab({
             <label htmlFor="excel-filter-financial">Filtre financier :</label>
             <select
               id="excel-filter-financial"
-              className="form-control form-control-sm"
+              className="select-input"
               value={filters.financialFilter}
               onChange={e => patchFilters({ financialFilter: e.target.value as ExcelExportOptions["filters"]["financialFilter"] })}
             >

@@ -170,8 +170,8 @@ test("buildPaginationBarHtml returns pagination components correctly", () => {
   const result = buildPaginationBarHtml({ page: 1, pageSize: 10, totalItems: 25, extraAttr: 'data-grid="g1"' });
   assert.equal(result.clampedPage, 1);
   assert.ok(result.html.includes("1–10 sur 25"));
-  assert.ok(result.html.includes('class="btn-icon pagination-prev" data-grid="g1" disabled')); // prev is disabled on page 1
-  assert.ok(result.html.includes('class="btn-icon pagination-next" data-grid="g1"  title="Page suivante"')); // next is enabled
+  assert.ok(result.html.includes('class="btn btn-secondary pagination-prev" data-grid="g1" disabled')); // prev is disabled on page 1
+  assert.ok(result.html.includes('class="btn btn-secondary pagination-next" data-grid="g1"  title="Page suivante"')); // next is enabled
   assert.ok(result.html.includes('Page 1 / 3'));
   assert.ok(result.html.includes('<option value="10" selected>10 / page</option>'));
   

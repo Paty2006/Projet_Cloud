@@ -19,7 +19,7 @@ export function trapFocus(container: HTMLElement, options: { initialFocusEl?: HT
 
   function getFocusableElements(): HTMLElement[] {
     return Array.from(container.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)).filter(
-      el => el.offsetWidth > 0 || el.offsetHeight > 0 || el.style.display !== "none"
+      el => !el.closest("[inert], [hidden]") && (el.offsetWidth > 0 || el.offsetHeight > 0 || el.style.display !== "none")
     );
   }
 

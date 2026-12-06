@@ -1,5 +1,6 @@
+import { MobilePreferences } from "./MobilePreferences.tsx";
+import { resetPageScroll } from "../layout/page-scroll.ts";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useSharedBackdrop } from "./common.tsx";
 import { AccountsPanel, AccountModal } from "./accounts.tsx";
 import { RoomsPanel, RoomModal } from "./rooms.tsx";
 import { DepartmentsPanel, DeptModal } from "./departments.tsx";
@@ -30,7 +31,7 @@ function persistSettingsUi(tab: string, modal: { panel: SettingsModalPanel; key:
   localStorage.setItem(SETTINGS_UI_KEY, JSON.stringify({ tab, modal }));
 }
 
-export function SettingsView({ command = null }: { command?: Command }) {
+export function SettingsView({ command = null, mobile = false, onOpenHelp = () => {} }: { command?: Command; mobile?: boolean; onOpenHelp?: () => void }) {
   const [, setVersion] = useState(0);
   const bump = () => setVersion(v => v + 1);
 
@@ -61,6 +62,8 @@ export function SettingsView({ command = null }: { command?: Command }) {
   const setActiveTab = (tab: string) => {
     setActiveTabRaw(tab);
     persistSettingsUi(tab, null);
+    const viewport = document.querySelector(".view-container");
+    resetPageScroll(viewport);
   };
 
   const setModal = useCallback(
@@ -95,16 +98,6 @@ export function SettingsView({ command = null }: { command?: Command }) {
     }
   }, [command, activeTab, setModal]);
 
-  const anyModalOpen =
-    accountModalCode !== undefined ||
-    roomModalName !== undefined ||
-    deptModalName !== undefined ||
-    salaryModalId !== undefined ||
-    serviceModalId !== undefined ||
-    globalTaskModalId !== undefined ||
-    schedulableTaskModalId !== undefined;
-  useSharedBackdrop(anyModalOpen);
-
   const tabs: { key: string; label: string }[] = [
     { key: "accounts", label: "Comptes GL" },
     { key: "rooms", label: "Salles & Tarifs" },
@@ -118,10 +111,22 @@ export function SettingsView({ command = null }: { command?: Command }) {
 
   return (
     <>
+      {mobile && <MobilePreferences onOpenHelp={onOpenHelp} />}
       <div className="settings-container">
-        <aside className="settings-tabs">
+        {mobile && <label className="settings-section-select">Rubrique
+          <select className="select-input" value={activeTab} onChange={e => setActiveTab(e.target.value)}>
+            {tabs.map(tab => <option key={tab.key} value={tab.key}>{tab.label}</option>)}
+          </select>
+        </label>}
+        <aside className="settings-tabs" aria-label="Rubriques de configuration">
           {tabs.map(t => (
-            <button key={t.key} className={`settings-tab-btn${activeTab === t.key ? " active" : ""}`} onClick={() => setActiveTab(t.key)}>
+            <button
+              type="button"
+              key={t.key}
+              aria-pressed={activeTab === t.key}
+              className={`settings-tab-btn${activeTab === t.key ? " active" : ""}`}
+              onClick={() => setActiveTab(t.key)}
+            >
               {t.label}
             </button>
           ))}

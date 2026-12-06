@@ -17,8 +17,8 @@ réseau).
 1. Ouvrir l'application dans un navigateur **Chrome** ou **Edge** (voir la
    section [Sauvegarde automatique](#sauvegarde-automatique-et-restauration)
    ci-dessous — cette fonctionnalité ne fonctionne que sur ces navigateurs).
-2. Les six sections principales sont accessibles depuis le menu de gauche ou
-   avec les raccourcis clavier **Alt+1** à **Alt+6** :
+2. Les six sections principales sont accessibles depuis le rail de gauche sur
+   ordinateur, la barre du bas sur mobile ou les raccourcis clavier **Alt+1** à **Alt+6** :
 
    | Raccourci | Section              |
    | --------- | --------------------- |
@@ -28,6 +28,10 @@ réseau).
    | Alt+4     | Rapport de compte     |
    | Alt+5     | Configuration         |
    | Alt+6     | Sauvegarde            |
+
+Sur mobile, Apparence et Centre d'aide se trouvent dans **Réglages**. La
+déconnexion y apparaît pour une session partagée. Les comptes en consultation
+disposent du Bilan et des Réglages personnels uniquement.
 
 ## Accès de l'équipe (administratrice)
 
@@ -48,6 +52,22 @@ décide de leur rôle dans la [console Firebase](https://console.firebase.google
 Un compte qui n'est pas dans `allowed_users` peut se connecter mais ne voit
 aucune donnée : les règles de sécurité ([firestore.rules](firestore.rules))
 refusent toute lecture.
+
+### Travail simultané et état de validation
+
+Le code protège les activités contre les écrasements concurrents : une version
+obsolète est refusée et la personne doit recharger ou rouvrir la fiche. Les
+préférences visuelles et la période financière appartiennent à chaque compte.
+Une base partagée vide n'importe jamais automatiquement les données locales.
+
+Les écritures partagées attendent la confirmation du serveur. Une connexion
+Internet est nécessaire ; aucune sauvegarde hors ligne durable n'est promise.
+Les fichiers liés à un dossier local ne sont pas transférés aux autres postes.
+
+Voir [l'audit multiutilisateur](docs/multiuser-audit.md) pour les corrections,
+les 14 tests automatisés et les limites. Ces corrections n'ont pas
+été publiées : l'accès administratif au projet Firebase a répondu 403 lors
+de la vérification du 6 décembre 2026.
 
 ## Nouveautés demandées par les utilisatrices
 

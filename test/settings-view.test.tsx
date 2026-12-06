@@ -16,6 +16,8 @@ test.after(() => dom.window.close());
 import { render, cleanup, fireEvent, waitFor } from "@testing-library/react";
 import { setAppState, appState } from "../src/state/state.ts";
 import { SettingsView } from "../src/components/settings/view.tsx";
+import { Modal } from "../src/components/settings/common.tsx";
+import { enableCloudMode, disableCloudMode } from "../src/state/cloud-store.ts";
 
 function baseState(overrides: any = {}) {
   return {
@@ -46,6 +48,32 @@ test.beforeEach(() => {
 });
 
 test.afterEach(() => cleanup());
+
+test("an open configuration form cannot overwrite a remote configuration change", () => {
+  enableCloudMode({uid: "test", email: "test@example.test", role: "full_access"});
+  try {
+    let submissions = 0;
+    const { container, rerender } = render(<Modal id="test-config" titleId="test-title" title="Configuration" isOpen onClose={() => {}} onSubmit={() => { submissions++; }}><input /></Modal>);
+    appState.settings.departments = ["Modification distante"];
+    fireEvent.click(container.querySelector(".modal-footer .btn-primary")!);
+    assert.equal(submissions, 0);
+    assert.match(container.querySelector('[role="alert"]')!.textContent!, /configuration a changé/);
+    rerender(<Modal id="test-config" titleId="test-title" title="Configuration" isOpen={false} onClose={() => {}} onSubmit={() => { submissions++; }}><input /></Modal>);
+    rerender(<Modal id="test-config" titleId="test-title" title="Configuration" isOpen onClose={() => {}} onSubmit={() => { submissions++; }}><input /></Modal>);
+    fireEvent.click(container.querySelector(".modal-footer .btn-primary")!);
+    assert.equal(submissions, 1);
+  } finally { disableCloudMode(); }
+});
+
+test("configuration records open from the keyboard and selected sections are announced", () => {
+  setAppState(baseState({ settings: { ...baseState().settings, accounts: [{ code: "4100", description: "Locations" }] } }));
+  const { container, getByRole } = render(<SettingsView command={{ seq: 0, type: "closeAll" }} />);
+  assert.equal(getByRole("button", { name: "Comptes GL" }).getAttribute("aria-pressed"), "true");
+  const row = container.querySelector(".settings-list-item")!;
+  assert.equal(row.getAttribute("tabindex"), "0");
+  fireEvent.keyDown(row, { key: "Enter" });
+  assert.equal(JSON.parse(localStorage.getItem("outil_marie_settings_ui")!).modal.key, "4100");
+});
 
 test("SettingsView renders sidebar tabs and default active panel", () => {
   const { getByText } = render(<SettingsView command={{ seq: 0, type: "closeAll" }} />);
@@ -103,4 +131,15 @@ test("SettingsView restores initial tab and modal from localStorage", () => {
   const modalTitle = container.querySelector("#dept-modal-title");
   assert.ok(modalTitle);
   assert.match(modalTitle!.textContent!, /Modifier/);
+});
+
+
+test("mobile settings selector reaches all eight sections", () => {
+  const ui = render(<SettingsView mobile />);
+  const selector = ui.getByRole("combobox", { name: "Rubrique" });
+  assert.equal(selector.querySelectorAll("option").length, 8);
+  fireEvent.change(selector, { target: { value: "salaries" } });
+  assert.ok(ui.getByRole("button", { name: "+ Ajouter un emploi" }));
+  fireEvent.change(selector, { target: { value: "accounts" } });
+  assert.ok(ui.getByRole("button", { name: "+ Ajouter un compte" }));
 });

@@ -1,6 +1,15 @@
-import { useEffect } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { appState } from "../../state/store.ts";
+import { isCloudMode, stableStringify } from "../../state/cloud-store.ts";
 import { formatDateMask, RateVersionRow, newRateVersionRow } from "../../utils/utils.ts";
 import { trapFocus } from "../../utils/focus-trap.ts";
+
+export function activateSettingsRow(event: KeyboardEvent<HTMLElement>) {
+  if (event.target === event.currentTarget && (event.key === "Enter" || event.key === " ")) {
+    event.preventDefault();
+    event.currentTarget.click();
+  }
+}
 
 export function DeleteIcon() {
   return (
@@ -46,6 +55,22 @@ export function Modal({
   width?: string;
   children: React.ReactNode;
 }) {
+  const initialSettings = useRef("");
+  const [conflict, setConflict] = useState(false);
+  const settingsSnapshot = () => stableStringify(Object.fromEntries(
+    Object.entries(appState.settings).filter(([key]) => !["theme", "last_backup_date", "backup_reminder_days"].includes(key))
+  ));
+  useEffect(() => {
+    if (isOpen) initialSettings.current = settingsSnapshot();
+    setConflict(false);
+  }, [isOpen, id]);
+  const submit = () => {
+    if (isCloudMode() && initialSettings.current !== settingsSnapshot()) {
+      setConflict(true);
+      return;
+    }
+    onSubmit();
+  };
   useEffect(() => {
     if (!isOpen) return;
     const modalEl = document.getElementById(id);
@@ -79,17 +104,18 @@ export function Modal({
           <form
             onSubmit={e => {
               e.preventDefault();
-              onSubmit();
+              submit();
             }}
           >
             {children}
+            {conflict && <p role="alert" className="auth-message auth-message-error">La configuration a changé depuis l'ouverture. Fermez puis rouvrez cette fenêtre avant d'enregistrer.</p>}
           </form>
         </div>
         <div className="modal-footer">
           <button type="button" className="btn btn-secondary" onClick={onClose}>
             Annuler
           </button>
-          <button type="button" className="btn btn-primary" onClick={onSubmit}>
+          <button type="button" className="btn btn-primary" onClick={submit} disabled={conflict}>
             {submitLabel}
           </button>
         </div>
@@ -116,7 +142,7 @@ export function RateVersionsEditor({
     <div className="distribution-list">
       {rows.map((row, i) => (
         <div key={row.key} className="distribution-row" style={{ gridTemplateColumns: withOvertime ? "1.4fr 1fr 1fr auto" : undefined }}>
-          <input
+          <label className="row-field"><span className="row-field-label">Date d’effet</span><input
             type="text"
             name={`${row.key}-effective-date`}
             className="form-input"
@@ -132,8 +158,8 @@ export function RateVersionsEditor({
                   : formatDateMask(e.target.value);
               update(i, { effective_date: value });
             }}
-          />
-          <input
+          /></label>
+          <label className="row-field"><span className="row-field-label">Montant ($)</span><input
             type="number"
             name={`${row.key}-rate`}
             className="form-input"
@@ -144,9 +170,9 @@ export function RateVersionsEditor({
             aria-label={withOvertime ? "Taux régulier en dollars par heure" : "Montant en dollars"}
             style={{ padding: "8px 12px", fontSize: "0.85rem" }}
             onChange={e => update(i, { rate: e.target.value })}
-          />
+          /></label>
           {withOvertime && (
-            <input
+            <label className="row-field"><span className="row-field-label">Temps supplémentaire ($/h)</span><input
               type="number"
               name={`${row.key}-overtime-rate`}
               className="form-input"
@@ -158,9 +184,9 @@ export function RateVersionsEditor({
               aria-label="Taux horaire en temps supplémentaire (optionnel), en dollars par heure"
               style={{ padding: "8px 12px", fontSize: "0.85rem" }}
               onChange={e => update(i, { overtime_rate: e.target.value })}
-            />
+            /></label>
           )}
-          <button type="button" className="btn-icon" style={{ width: 14, height: 14 }} onClick={() => remove(i)}>
+          <button type="button" aria-label="Retirer cette version de tarif" className="btn-icon" style={{ width: 14, height: 14 }} onClick={() => remove(i)}>
             <DeleteIcon />
           </button>
         </div>
@@ -200,7 +226,7 @@ export function TarifsEditor({
         <div
           key={row.key}
           className="tarif-editor-block"
-          style={{ border: "1px solid var(--border)", borderRadius: 6, padding: 8, marginBottom: 8 }}
+
         >
           <div className="distribution-row" style={{ gridTemplateColumns: "1fr auto", marginBottom: 8 }}>
             <input

@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import "./indexeddb-mock.ts";
 import { dom } from "./dom-mock.ts";
+import { waitFor } from "@testing-library/dom";
 
 test.after(() => dom.window.close());
 
@@ -253,11 +254,9 @@ test("dropping files onto the drop zone writes them into the linked folder and r
   (dropEvent as any).dataTransfer = { files: [makeFile("nouveau.pdf", "contenu")] };
   dropzone.dispatchEvent(dropEvent);
 
-  // writeFilesToFolder + the subsequent full re-render are both async; give them a tick.
-  await new Promise(resolve => setTimeout(resolve, 20));
-
-  const refreshedContainer = document.getElementById("supporting-docs-status")!;
-  const items = refreshedContainer.querySelectorAll(".supporting-docs-list li");
-  assert.equal(items.length, 2);
-  assert.match(refreshedContainer.querySelector(".supporting-docs-list")!.textContent!, /nouveau\.pdf/);
+  await waitFor(() => {
+    const refreshedContainer = document.getElementById("supporting-docs-status")!;
+    assert.equal(refreshedContainer.querySelectorAll(".supporting-docs-list li").length, 2);
+    assert.match(refreshedContainer.querySelector(".supporting-docs-list")!.textContent!, /nouveau\.pdf/);
+  }, { timeout: 3000 });
 });

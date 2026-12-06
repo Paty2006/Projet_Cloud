@@ -1,17 +1,13 @@
+import { useWorkspaceActions } from "./useWorkspaceActions.ts";
 import React, { useEffect } from "react";
-import { useAppState, saveDatabaseOrRollback } from "../../state/state.ts";
-import { getTheme, setTheme } from "../../state/settings-repository.ts";
 import { getCurrentUserRole, canAccessView } from "../../state/permissions.ts";
-import { getCloudUser } from "../../state/cloud-store.ts";
-import { signOut } from "../../firebase/auth.ts";
 import logoUrl from "../../assets/logo.png";
 
 interface SidebarProps {
   currentView: string;
   onSelectView: (view: string) => void;
   onOpenHelp: () => void;
-  /** Narrow screens only: whether the off-canvas menu is shown (see styles/_responsive.scss). */
-  mobileOpen?: boolean;
+
 }
 
 export const NAV_ITEMS = [
@@ -56,10 +52,9 @@ export const NAV_ITEMS = [
   }
 ];
 
-export const Sidebar: React.FC<SidebarProps> = ({ currentView, onSelectView, onOpenHelp, mobileOpen = false }) => {
-  const theme = useAppState(s => s.settings.theme || "dark");
-  // Null in local-only mode (no Firebase configured): no account, nothing to sign out of.
-  const cloudUser = getCloudUser();
+export const Sidebar: React.FC<SidebarProps> = ({ currentView, onSelectView, onOpenHelp }) => {
+  const { theme, savingTheme, signingOut, cloudUser, handleToggleTheme, handleSignOut } = useWorkspaceActions();
+  const [railExpanded, setRailExpanded] = React.useState(false);
   // Role of the signed-in user (see state/permissions.ts); "full_access" sees every view.
   const visibleNavItems = NAV_ITEMS.filter(item => canAccessView(item.id, getCurrentUserRole()));
 
@@ -81,49 +76,69 @@ export const Sidebar: React.FC<SidebarProps> = ({ currentView, onSelectView, onO
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [onSelectView]);
 
-  const handleToggleTheme = () => {
-    const newTheme = theme === "light" ? "dark" : "light";
-    document.documentElement.setAttribute("data-theme", newTheme);
-
-    const prevTheme = getTheme();
-    setTheme(newTheme);
-    saveDatabaseOrRollback(() => {
-      setTheme(prevTheme);
-      document.documentElement.setAttribute("data-theme", prevTheme);
-    }, "Le changement de thème n'a pas été enregistré. Réessayez.");
-  };
-
   return (
-    <aside id="app-sidebar" className={`sidebar${mobileOpen ? " is-open" : ""}`} aria-label="Navigation principale">
+    <aside
+      id="app-sidebar"
+      className={`sidebar${railExpanded ? " is-expanded" : ""}`}
+      aria-label="Navigation principale"
+      onMouseEnter={() => setRailExpanded(true)}
+      onMouseLeave={() => setRailExpanded(false)}
+      onWheel={() => setRailExpanded(true)}
+      onFocusCapture={() => setRailExpanded(true)}
+      onBlurCapture={e => {
+        if (!e.currentTarget.contains(e.relatedTarget)) setRailExpanded(false);
+      }}
+    >
       <div className="sidebar-header">
-        <img src={logoUrl} alt="Logo" className="sidebar-logo-img" />
-        <span className="sidebar-title">Gestion des services communautaires</span>
+        <img src={logoUrl} alt="Outil Marie" className="sidebar-logo-img" />
+        <div className="sidebar-brand">
+          <span className="sidebar-title">Outil Marie</span>
+          <span className="sidebar-subtitle">Services communautaires</span>
+        </div>
       </div>
 
-      <nav className="nav-menu">
-        {visibleNavItems.map(item => (
-          <li
-            key={item.id}
-            className={`nav-item ${currentView === item.id ? "active" : ""}`}
-            data-view={item.id}
-            onClick={() => onSelectView(item.id)}
-          >
-            <button title={`Raccourci : ${item.shortcut}`}>
-              <svg viewBox="0 0 24 24">
-                <path d={item.iconPath} />
-              </svg>
-              {item.label}
-            </button>
-          </li>
-        ))}
+      <nav aria-label="Sections" className="sidebar-navigation">
+        <ul className="nav-menu">
+          {visibleNavItems.map(item => (
+            <li
+              key={item.id}
+              className={`nav-item ${currentView === item.id ? "active" : ""}${item.id === "settings" ? " nav-section-start" : ""}`}
+              data-view={item.id}
+            >
+              <button
+                type="button"
+                title={`${item.label} (${item.shortcut})`}
+                aria-label={item.label}
+                aria-current={currentView === item.id ? "page" : undefined}
+                onClick={() => {
+                  setRailExpanded(false);
+                  onSelectView(item.id);
+                }}
+              >
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d={item.iconPath} />
+                </svg>
+                <span>{item.label}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
       </nav>
 
       <div className="sidebar-footer">
+        <div className="workspace-label">
+          {cloudUser ? "Espace partagé" : "Espace local"}
+          <small>{cloudUser ? "Accès de l’équipe" : "Données sur cet appareil"}</small>
+        </div>
         <button
           id="theme-toggle"
+          title={theme === "light" ? "Mode sombre" : "Mode clair"}
+          aria-label={theme === "light" ? "Mode sombre" : "Mode clair"}
           className="theme-toggle-btn"
           type="button"
           onClick={handleToggleTheme}
+          disabled={savingTheme}
+          aria-busy={savingTheme}
           style={{ width: "100%", justifyContent: "flex-start" }}
         >
           {theme === "light" ? (
@@ -136,12 +151,15 @@ export const Sidebar: React.FC<SidebarProps> = ({ currentView, onSelectView, onO
             </svg>
           )}
           <span id="theme-btn-text" style={{ marginLeft: "8px" }}>
-            {theme === "light" ? "Mode Sombre" : "Mode Clair"}
+            {savingTheme && <span className="button-spinner" aria-hidden="true" />}
+            {theme === "light" ? "Mode sombre" : "Mode clair"}
           </span>
         </button>
 
         <button
           id="help-center-btn"
+          title="Centre d’aide"
+          aria-label="Centre d’aide"
           className="theme-toggle-btn"
           style={{ width: "100%", justifyContent: "flex-start" }}
           onClick={onOpenHelp}
@@ -159,15 +177,22 @@ export const Sidebar: React.FC<SidebarProps> = ({ currentView, onSelectView, onO
             </div>
             <button
               id="sign-out-btn"
+              title="Se déconnecter"
+              aria-label="Se déconnecter"
               className="theme-toggle-btn"
               type="button"
               style={{ width: "100%", justifyContent: "flex-start" }}
-              onClick={() => void signOut()}
+              onClick={handleSignOut}
+              disabled={signingOut}
+              aria-busy={signingOut}
             >
               <svg viewBox="0 0 24 24">
                 <path d="M10.09 15.59L11.5 17l5-5-5-5-1.41 1.41L12.67 11H3v2h9.67l-2.58 2.59zM19 3H5c-1.11 0-2 .9-2 2v4h2V5h14v14H5v-4H3v4c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2z" />
               </svg>
-              <span style={{ marginLeft: "8px" }}>Se déconnecter</span>
+              <span style={{ marginLeft: "8px" }}>
+                {signingOut && <span className="button-spinner" aria-hidden="true" />}
+                {signingOut ? "Déconnexion…" : "Se déconnecter"}
+              </span>
             </button>
           </>
         )}
