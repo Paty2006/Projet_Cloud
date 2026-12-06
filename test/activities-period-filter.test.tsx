@@ -193,8 +193,8 @@ test("changing a filter persists it to localStorage and survives a later saveUiS
     })
   );
 
-  const { getByPlaceholderText } = render(<ActivitiesView />);
-  const searchInput = getByPlaceholderText("Rechercher par activité, responsable, facture...") as HTMLInputElement;
+  const { getByRole } = render(<ActivitiesView />);
+  const searchInput = getByRole("textbox", { name: "Rechercher une activité" }) as HTMLInputElement;
   act(() => fireEvent.change(searchInput, { target: { value: "test" } }));
 
   const savedAfterFilter = JSON.parse(localStorage.getItem("outil_marie_ui_state")!);

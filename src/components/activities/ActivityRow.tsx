@@ -25,7 +25,7 @@ export function ActivityRow({
   isSelected: boolean;
   onOpen: (id: string) => void;
   onContextMenu: (e: React.MouseEvent, id: string) => void;
-  onToggleSelect: (e: React.MouseEvent, id: string) => void;
+  onToggleSelect: (e: React.SyntheticEvent, id: string) => void;
 }) {
   const isFilled = act.name.trim() !== "";
   const totalRev = (act.distributions || []).reduce((sum: number, d: any) => sum + d.amount, 0);
@@ -122,7 +122,7 @@ export function ActivityRow({
     >
       <td
         className="col-select"
-        onClick={e => onToggleSelect(e, act.id)}
+        onClick={e => e.stopPropagation()}
         style={{ textAlign: "center", verticalAlign: "middle", width: "22px", paddingLeft: "8px", paddingRight: "2px" }}
       >
         <label style={{ cursor: "pointer" }}>
@@ -131,7 +131,7 @@ export function ActivityRow({
             type="checkbox"
             className="activity-select-checkbox"
             checked={isSelected}
-            onChange={() => {}}
+            onChange={e => onToggleSelect(e, act.id)}
             style={{ cursor: "pointer" }}
           />
         </label>

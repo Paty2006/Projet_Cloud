@@ -51,3 +51,37 @@ test("activity name is a native button opening the correct record once", () => {
   fireEvent.click(getByRole("button", { name: act.name }));
   assert.deepEqual(opened, [act.id]);
 });
+
+test("mobile sorting and collapsed filters preserve the same search results", () => {
+  const { getByRole, container } = render(<ActivitiesView />);
+  fireEvent.change(getByRole("textbox", { name: "Rechercher une activité" }), { target: { value: "Forum" } });
+  const names = () => Array.from(container.querySelectorAll(".activity-open"), el => el.textContent || "");
+  const before = names();
+  assert.ok(before.length > 1);
+  fireEvent.click(getByRole("button", { name: "Filtrer et trier" }));
+  fireEvent.change(getByRole("combobox", { name: "Trier les activités" }), { target: { value: "name:asc" } });
+  const ascending = names();
+  assert.deepEqual(ascending, [...ascending].sort((a, b) => a.toLowerCase().localeCompare(b.toLowerCase())));
+  fireEvent.click(getByRole("button", { name: "Fermer les filtres" }));
+  assert.deepEqual(names(), ascending);
+  assert.equal((getByRole("textbox", { name: "Rechercher une activité" }) as HTMLInputElement).value, "Forum");
+  assert.equal(container.querySelector("#activity-filter-options")?.classList.contains("is-mobile-open"), false);
+  fireEvent.click(getByRole("button", { name: "Tout effacer" }));
+  assert.equal((getByRole("textbox", { name: "Rechercher une activité" }) as HTMLInputElement).value, "");
+  assert.ok(names().length >= before.length);
+});
+
+test("selecting an activity through its label toggles once and does not open it", () => {
+  const activity = createDemoState().activities[0];
+  const opened: string[] = [];
+  const selected: string[] = [];
+  const { getByRole, container } = render(<table><tbody><ActivityRow act={activity} isSelected={false}
+    onOpen={id => opened.push(id)} onContextMenu={() => {}}
+    onToggleSelect={(_, id) => selected.push(id)} /></tbody></table>);
+  fireEvent.click(container.querySelector(".col-select label")!);
+  assert.deepEqual(selected, [activity.id]);
+  assert.deepEqual(opened, []);
+  fireEvent.click(getByRole("checkbox"));
+  assert.equal(selected.length, 2);
+  assert.deepEqual(opened, []);
+});

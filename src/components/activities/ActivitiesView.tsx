@@ -231,7 +231,7 @@ export const ActivitiesView: React.FC = () => {
     }
   };
 
-  const handleToggleSelectRow = (e: React.MouseEvent, id: string) => {
+  const handleToggleSelectRow = (e: React.SyntheticEvent, id: string) => {
     e.stopPropagation();
     setSelectedIds(prev => {
       const next = new Set(prev);
@@ -319,6 +319,10 @@ export const ActivitiesView: React.FC = () => {
   return (
     <div className={`table-card activities-list${showDetails ? " has-detail-columns" : ""}`} ref={listRef}>
       <ActivitiesToolbar
+        sortKey={sortKey}
+        sortOrder={sortOrder}
+        onSortChange={(key, order) => { setSortKey(key); setSortOrder(order); setPage(1); }}
+        resultCount={totalItems}
         showDetails={showDetails}
         onToggleDetails={() => setShowDetails(value => !value)}
         searchQuery={searchQuery}

@@ -79,6 +79,7 @@ function SlotRow({ rowId, initial, card, onRemove }: { rowId: string; initial: S
           type="text"
           id={`${rowId}-date`}
           aria-label="Date"
+          inputMode="numeric"
           className="form-input slot-date-input"
           placeholder="AAAA-MM-JJ"
           pattern="\d{4}-\d{2}-\d{2}"
@@ -113,7 +114,7 @@ function SlotRow({ rowId, initial, card, onRemove }: { rowId: string; initial: S
         placeholder="Détails"
         defaultValue={initial.details || ""}
       /></div>
-      <button type="button" className="btn-icon delete-slot-row-btn" title="Retirer ce créneau" onClick={handleDelete}>
+      <button type="button" className="btn-icon delete-slot-row-btn" title="Retirer ce créneau" aria-label="Retirer ce créneau" onClick={handleDelete}>
         <svg viewBox="0 0 24 24" style={{ width: 14, height: 14 }}>
           <path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z" />
         </svg>
@@ -201,6 +202,7 @@ function RangeGenerator({
             ref={startDateRef}
             type="text"
             id={`${uid}-slot-range-start-date`}
+            inputMode="numeric"
             className="form-input slot-range-start-date"
             placeholder="AAAA-MM-JJ"
             pattern="\d{4}-\d{2}-\d{2}"
@@ -213,6 +215,7 @@ function RangeGenerator({
             ref={endDateRef}
             type="text"
             id={`${uid}-slot-range-end-date`}
+            inputMode="numeric"
             className="form-input slot-range-end-date"
             placeholder="AAAA-MM-JJ"
             pattern="\d{4}-\d{2}-\d{2}"
