@@ -15,12 +15,12 @@
 export const firebaseEmulatorsEnabled = (import.meta as any).env?.DEV === true && (import.meta as any).env?.VITE_FIREBASE_EMULATORS === "1";
 
 export const firebaseConfig = {
-  apiKey: "AIzaSyDdqwxnMvc1J-18LGX-QJZeZKE81USKMgs",
-  authDomain: "outil-marie-examen.firebaseapp.com",
-  projectId: firebaseEmulatorsEnabled ? "demo-outil-marie" : "outil-marie-examen",
-  storageBucket: "outil-marie-examen.firebasestorage.app",
-  messagingSenderId: "598644670237",
-  appId: "1:598644670237:web:daf98a7e4cc75f72cf6bf4"
+  apiKey: "AIzaSyBeZz2EvjYIZYfiVBfhcjnMThZc5REALxw",
+  authDomain: "projet-cloud-73e07.firebaseapp.com",
+  projectId: firebaseEmulatorsEnabled ? "demo-outil-marie" : "projet-cloud-73e07",
+  storageBucket: "projet-cloud-73e07.firebasestorage.app",
+  messagingSenderId: "300245766560",
+  appId: "1:300245766560:web:8c694777352381ef06d4c5"
 };
 
 export function isFirebaseConfigured(): boolean {

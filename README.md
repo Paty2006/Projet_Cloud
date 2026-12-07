@@ -8,8 +8,8 @@ personnel, tarifs, activités, réservations, rapprochement) sont conservées
 dans Firestore et synchronisées en temps réel entre les postes. Elle reste
 utilisable sur téléphone (consultation hors du bureau).
 
-Adresse : https://outil-marie-examen.web.app (ou
-https://outil-marie-examen.firebaseapp.com si la première est bloquée par le
+Adresse : https://projet-cloud-73e07.web.app (ou
+https://projet-cloud-73e07.firebaseapp.com si la première est bloquée par le
 réseau).
 
 ## Démarrage
@@ -36,7 +36,7 @@ disposent du Bilan et des Réglages personnels uniquement.
 ## Accès de l'équipe (administratrice)
 
 Il n'y a pas d'inscription libre : l'administratrice crée les comptes et
-décide de leur rôle dans la [console Firebase](https://console.firebase.google.com/project/outil-marie-examen).
+décide de leur rôle dans la [console Firebase](https://console.firebase.google.com/project/projet-cloud-73e07).
 
 1. **Authentication > Users > Ajouter un utilisateur** : courriel et mot de
    passe temporaire (la personne pourra le changer avec « Mot de passe

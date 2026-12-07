@@ -6,3 +6,4 @@ dist/
 coverage/
 /CONTRAT.xlsx
 *-debug.log
+.firebase/
