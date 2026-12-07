@@ -21,6 +21,8 @@ import {
 } from "./actions.ts";
 import type { SupportingDocEntry } from "./actions.ts";
 import { IMAGE_EXTENSIONS } from "../file-preview/dispatch.ts";
+import { isCloudDocsEnabled } from "./cloud.ts";
+import { renderCloudDocsStatus } from "./cloud-status.ts";
 
 const SUPPORTING_DOCS_CONTAINER_ID = "supporting-docs-status";
 
@@ -160,6 +162,12 @@ async function renderSupportingDocsStatus(act: any): Promise<void> {
   if (!container) return;
 
   revokeThumbnails();
+
+  // Shared version: the files live online (Supabase Storage) and the whole team sees them.
+  if (isCloudDocsEnabled()) {
+    await renderCloudDocsStatus(act);
+    return;
+  }
 
   if (!window.showDirectoryPicker) {
     container.innerHTML = `<span style="color: var(--text-muted);">Le lien de dossier nécessite un navigateur compatible avec l'API File System Access (Chrome ou Edge).</span>`;

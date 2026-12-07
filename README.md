@@ -46,8 +46,11 @@ décide de leur rôle dans la [console Firebase](https://console.firebase.google
    `role` :
    - `full_access` : peut consulter et modifier ;
    - `dashboard_only` : consultation du tableau de bord seulement (aucune modification).
-3. Pour retirer un accès, supprimer le document `allowed_users` (et
-   désactiver le compte dans Authentication).
+3. **Supabase > SQL Editor** : ajouter la même personne à la liste de
+   l'équipe pour les pièces justificatives :
+   `insert into public.team_members (email, role) values ('courriel@exemple.com', 'full_access');`
+4. Pour retirer un accès, supprimer le document `allowed_users`, désactiver
+   le compte dans Authentication et supprimer la ligne `team_members`.
 
 Un compte qui n'est pas dans `allowed_users` peut se connecter mais ne voit
 aucune donnée : les règles de sécurité ([firestore.rules](firestore.rules))
@@ -65,9 +68,7 @@ Internet est nécessaire ; aucune sauvegarde hors ligne durable n'est promise.
 Les fichiers liés à un dossier local ne sont pas transférés aux autres postes.
 
 Voir [l'audit multiutilisateur](docs/multiuser-audit.md) pour les corrections,
-les 14 tests automatisés et les limites. Ces corrections n'ont pas
-été publiées : l'accès administratif au projet Firebase a répondu 403 lors
-de la vérification du 6 décembre 2026.
+les tests automatisés et les limites.
 
 ## Nouveautés demandées par les utilisatrices
 
@@ -89,6 +90,28 @@ Définitions utilisées (à ajuster au besoin) :
   facturée ; *Non facturée* : aucun montant (sans frais).
 - *Catégorie de client* : le type de client de la grille tarifaire choisi
   dans la réservation ; à défaut, Interne/Externe.
+
+## Pièces justificatives en ligne (Supabase)
+
+Les factures, reçus et contrats déposés dans l'onglet « Pièces
+justificatives » d'une activité sont conservés dans **Supabase Storage**
+(espace privé `pieces-justificatives`, un dossier par numéro d'activité,
+25 Mo maximum par fichier). Supabase accepte le jeton de connexion Firebase
+(authentification tierce) : aucune seconde connexion n'est demandée.
+
+- Lecture : comptes `full_access` et `dashboard_only` ; ajout et
+  suppression : `full_access` seulement.
+- Mise en place : exécuter une fois [supabase-storage.sql](supabase-storage.sql)
+  dans le SQL Editor du projet Supabase (crée l'espace, la table
+  `team_members` et les règles d'accès).
+- Configuration côté application : [src/supabase/config.ts](src/supabase/config.ts)
+  (adresse du projet et clé publique).
+
+## Données de démonstration
+
+`SEED_EMAIL=... SEED_PASSWORD=... npx tsx scripts/seed-demo-data.ts` ajoute des
+activités fictives (nom commençant par « [Fictif] ») dans la base partagée,
+avec un compte `full_access`. Elles servent aux essais et à la présentation.
 
 ## Configuration initiale
 

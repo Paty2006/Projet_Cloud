@@ -532,3 +532,15 @@ input[type="checkbox"] {
   border-color: var(--primary);
   color: #ffffff;
 }
+
+/* Pièces justificatives en ligne (Supabase) */
+.cloud-docs-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.cloud-docs-add-btn {
+  cursor: pointer;
+}
