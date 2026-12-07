@@ -29,9 +29,10 @@ import { getCurrentView, setCurrentView } from "./state/view-state.ts";
 // via useAppState. This function stays for the two non-React call sites that still need it:
 // main.tsx (pre-mount, to avoid a flash of the wrong theme before React ever renders) and
 // services/backup/restore.ts (to re-sync the <html data-theme> attribute after a JSON restore).
-function applyTheme(theme: string) {
-  document.documentElement.setAttribute("data-theme", theme);
-  setTheme(theme);
+function applyTheme(theme?: string) {
+  const resolvedTheme = theme === "light" ? "light" : "dark";
+  document.documentElement.setAttribute("data-theme", resolvedTheme);
+  setTheme(resolvedTheme);
 }
 
 // Called by legacy modules that still trigger navigation imperatively (bulk-actions.ts,

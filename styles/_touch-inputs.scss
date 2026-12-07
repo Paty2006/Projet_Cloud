@@ -1,0 +1,13 @@
+// Safari on iPhone zooms focused text controls below 16px. Keep this shared
+// rule after page styles so login, dialogs and dynamically added fields agree.
+// Coarse pointers also cover phones in landscape and tablets with keyboards.
+@media screen and (max-width: 900px), screen and (any-pointer: coarse) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="file"]):not([type="hidden"]):not([type="button"]):not([type="submit"]):not([type="reset"]),
+  select,
+  textarea,
+  [contenteditable="true"],
+  [contenteditable="plaintext-only"] {
+    // Override the compact inline sizes used by generated accounting forms.
+    font-size: max(16px, 1rem) !important;
+  }
+}
