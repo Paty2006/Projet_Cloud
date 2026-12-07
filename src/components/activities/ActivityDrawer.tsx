@@ -25,6 +25,7 @@ import { renderPlanningTab } from "../../activities-dom/planning-tab.ts";
 import { renderBillingStateStatus } from "../../activities-dom/billing-tab.ts";
 import { renderFileLinkStatus } from "../../activities-dom/file-links/index.ts";
 import { renderSupportingDocsStatus } from "../../activities-dom/supporting-docs/index.ts";
+import { isCloudDocsEnabled } from "../../activities-dom/supporting-docs/cloud.ts";
 import { populateDropdowns } from "../../navigation.ts";
 
 let openDrawerSubscriber: ((id: string, calendarReturn?: any, initialTab?: string) => void) | null = null;
@@ -53,6 +54,7 @@ export const ActivityDrawer: React.FC = () => {
   const [isOpen, setIsOpen] = useState(false);
   const [activityId, setActivityId] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<string>("submission");
+  const cloudDocs = isCloudDocsEnabled();
   const [calendarReturn, setCalendarReturn] = useState<any>(null);
 
   // React-controlled "Responsable de la facturation" fields (first Phase-1-style slice of
@@ -572,11 +574,13 @@ export const ActivityDrawer: React.FC = () => {
               className={`activity-tab-panel ${activeTab === "supporting-docs" ? "active" : ""}`}
             >
               <div style={{ marginBottom: "16px", fontSize: "0.85rem", color: "var(--text-muted)" }}>
-                Liez un dossier contenant les pièces justificatives de cette activité (factures, reçus, etc.) afin de les consulter en tout temps.
+                {cloudDocs
+                  ? "Déposez ici les pièces justificatives de cette activité (factures, reçus, contrats, courriels). Elles sont conservées en ligne et toute l'équipe peut les consulter, même sur téléphone."
+                  : "Liez un dossier contenant les pièces justificatives de cette activité (factures, reçus, etc.) afin de les consulter en tout temps."}
               </div>
               <div className="distribution-section">
                 <div className="distribution-header">
-                  <span className="field-label">Dossier de pièces justificatives</span>
+                  <span className="field-label">{cloudDocs ? "Pièces justificatives en ligne" : "Dossier de pièces justificatives"}</span>
                 </div>
                 <div id="supporting-docs-status" />
               </div>
